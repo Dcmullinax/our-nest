@@ -59,6 +59,7 @@ rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     ".rchead{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.rchead label{display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)}.rchead .full{grid-column:1/-1}.rchead input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink);font:500 16px var(--f-body);width:100%;box-sizing:border-box}"
     ".rcrow .rcname{width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px;background:var(--surface);font-weight:600}"
     ""
+    ".rcbar{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 8px;margin:12px -8px 0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 20px rgba(23,40,74,.14)}.rcbar .rcsum{flex:1 0 100%;font-size:13px;color:var(--muted)}.rcbar button{flex:none}"
     ".rcrow.done .rcname{text-decoration:line-through;opacity:.6}.rcard .chips{align-items:center}\n</style>")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'

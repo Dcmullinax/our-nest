@@ -24,7 +24,10 @@ module.exports = async (req, res) => {
       const text = String((arg && arg.text) || '').trim().slice(0, 500);
       if (!text) return res.status(400).json({ error: 'empty note' });
       const row = { id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), from: who, to: OTHER[who], text, sent: new Date().toISOString(), seen: '' };
-      base = await S.rpc('nest_apply', { p_ops: [{ t: 'upsert', tab: 'Messages', row }] });
+      // Tidy up: notes seen more than a day ago are deleted for good.
+      const old = ((await S.rpc('nest_state')).Messages || []).filter((m) => S.noteGone(m)).slice(0, 200)
+        .map((m) => ({ t: 'del', tab: 'Messages', key: m.id }));
+      base = await S.rpc('nest_apply', { p_ops: old.concat([{ t: 'upsert', tab: 'Messages', row }]) });
     } else if (body.fn === 'seenMessages') {
       if (!who) return res.status(403).json({ error: 'Pick who you are first' });
       const ids = new Set((Array.isArray(arg && arg.ids) ? arg.ids : []).map(String).slice(0, 50));
