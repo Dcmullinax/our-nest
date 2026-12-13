@@ -43,7 +43,7 @@ rep("toast('Could not read the Sheet'+(S&&S.error?': '+S.error:''));return}", "t
 rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire TV, open the Silk browser and go to '+h(location.host)+'/tv (sign in once).")
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
-rep("var ui={tab:'today',", "var ui={dkind:'groceries',dimp:null,dmsg:'',tab:'today',")
+rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
 rep("/* TV rotation and clock */", data + "\n" + season + "\n/* TV rotation and clock */")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
