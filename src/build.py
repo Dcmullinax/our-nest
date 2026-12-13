@@ -24,6 +24,7 @@ function mk(ok,bad){return {
   getPhoto:function(id){ok&&ok('/api/photo?id='+encodeURIComponent(id))}
 }}
 window.google={script:{run:mk(null,null)}};
+window.nestCall=call;
 })();
 </script>
 """

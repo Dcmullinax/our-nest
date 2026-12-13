@@ -176,6 +176,18 @@ nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));pa
 nav.tabs button{border-radius:18px;font:600 13px/1.2 var(--f-body);padding:12px 0}
 nav.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
 #toast{bottom:110px}
+.notecard textarea{width:100%;min-height:64px;font:400 17px/1.4 var(--f-body);padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.notecard .chips{margin:0 0 10px}
+.notecard .sendrow{display:flex;gap:10px;align-items:center;margin-top:10px}.notecard .sendrow small{flex:1}
+.who2{display:flex;gap:10px}.who2 button{flex:1;min-height:52px;font-size:17px}
+#note{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(14,26,56,.45);backdrop-filter:blur(3px)}
+#note[hidden]{display:none}
+#note .pop{background:var(--surface);color:var(--ink);border-radius:30px;box-shadow:0 18px 50px rgba(14,26,56,.35);padding:24px 22px 20px;width:100%;max-width:380px;max-height:85vh;overflow:auto;animation:popin .25s ease-out}
+#note h2{margin:0 0 4px;font-size:24px}#note .one{background:var(--accent-soft);border-radius:20px;padding:14px 16px;margin:12px 0 0}
+#note .one p{margin:0;font:600 20px/1.35 var(--f-body);white-space:pre-wrap;overflow-wrap:anywhere}#note .one small{display:block;margin-top:6px;color:var(--muted);font-weight:600}
+#note button{width:100%;margin-top:16px;min-height:52px;font-size:18px}
+@keyframes popin{from{transform:translateY(12px) scale(.97);opacity:0}}
+.board .hd .notepill{padding:.35cqw 1.4cqw;border-radius:99px;background:#FFFFFF;color:#2F5FC6;font:700 .85em var(--f-body);box-shadow:0 0 0 .2cqw rgba(47,95,198,.35)}
 /* TV: Cornflower, with time-of-day colors and seasonal decorations (see season.js) */
 .board,.board[data-tv]{--t-ink:#132447;--t-mut:#3E5482;--t-card:rgba(255,255,255,.72);--t-acc:#2F5FC6;--t-now:rgba(47,95,198,.14);--t-part:rgba(47,95,198,.35);position:relative}
 .board.dk{--t-ink:#F4F7FF;--t-mut:#C9D6F3;--t-card:rgba(12,20,52,.42);--t-acc:#CFE0FF;--t-now:rgba(207,224,255,.18);--t-part:rgba(255,255,255,.4)}
@@ -213,6 +225,7 @@ nav.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent
 <main id="view" tabindex="-1"></main>
 <datalist id="ml"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="note" role="dialog" aria-modal="true" aria-labelledby="noteTitle" hidden></div>
 <nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
 
 <script>
@@ -235,8 +248,9 @@ function num(v,d){var n=parseFloat(v);return isNaN(n)?(d||0):n}
 function yes(v){return /^(yes|true|y|1|x)$/i.test(String(v||'').trim())}
 
 /* ---------- state (filled from the Google Sheet) ---------- */
+var me='',notes=[],noteShown={},NAMES={danny:'Danny',christina:'Christina'},OTHER={danny:'christina',christina:'danny'};
 var photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
-var ui={tab:'today',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
+var ui={tab:'today',noteText:'',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
 var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];
 var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['recipes','Recipes'],['dinners','Dinners'],['chores','Chores'],['dates','Dates']];
 
@@ -263,6 +277,9 @@ function load(S){
   wx=S.weather&&S.weather.length?S.weather:null;
   var np=S.photos||[];if(np.join()!==photos.join()){photos=np;photoOrder=photos.slice().sort(function(){return Math.random()-.5});photoIx=-1}
   if(/^(auto|midnight|daylight)$/.test(settings.tvTheme||''))ui.tv=settings.tvTheme;
+  me=NAMES[S.me]?S.me:'';
+  notes=(S.Messages||[]).filter(function(m){return NAMES[m.from]&&NAMES[m.to]});
+  setTimeout(showNotes,0);
 }
 
 /* ---------- saving ---------- */
@@ -346,7 +363,7 @@ var daily=chores.filter(function(c){return c.f==='Daily'}),wl=chores.filter(func
 var wxc='<div class="card"><h3>Weather · Loudon, TN</h3>'+(wx?'<div class="wxrow">'+wx.slice(0,3).map(function(w,i){return '<div class="wxd"><b>'+(i===0?'Today':i===1?'Tomorrow':dnames[(today.getDay()+i)%7])+'</b>'+wxIcon(w.c)+'<span>'+wxName[w.c]+'</span><span class="temp">'+w.hi+'° / '+w.lo+'°</span></div>'}).join('')+'</div>':'<p class="muted" style="margin:0">Weather is not available right now.</p>')+'</div>';
 var setup=!pantrySet()&&master.length?'<div class="card"><h3>Pantry</h3><p style="margin:0 0 8px">Your pantry counts are empty. Tap through what you have so "running low" works.</p><button class="primary sm" data-act="tab" data-t="pantry">Set up the pantry</button></div>':'';
 var gl=(house?'<div style="display:flex;justify-content:space-between;gap:8px"><b>'+h(house.n)+'</b><span class="muted">'+house.p+' / '+house.t+' this '+house.per+'</span></div><div class="bar" style="margin:8px 0 12px"><i style="width:'+Math.min(100,Math.round(house.p/house.t*100))+'%"></i></div>':'')+goals.map(function(g){return '<div class="row" style="min-height:44px"><span class="name">'+h(g.n)+' <small>'+h(g.w)+' · '+g.p+' of '+g.t+' this '+g.per+'</small></span><button class="sm" data-act="gp" data-id="'+h(g.id)+'">+1</button></div>'}).join('');
-return '<div class="dash">'+(tn?'<div class="alert" role="alert"><b>'+tn.big+'</b><span>'+tn.sub+'</span></div>':'')+'<h2 style="font-size:22px;margin-bottom:2px">'+greet+'</h2><p class="muted" style="margin:0 0 12px">Christina and Danny</p>'+dn+wxc+
+return '<div class="dash">'+(tn?'<div class="alert" role="alert"><b>'+tn.big+'</b><span>'+tn.sub+'</span></div>':'')+'<h2 style="font-size:22px;margin-bottom:2px">'+greet+(me?', '+NAMES[me]:'')+'</h2><p class="muted" style="margin:0 0 12px">Christina and Danny</p>'+dn+noteCard()+wxc+
 '<div class="card"><h3>Coming up</h3><ul class="rows">'+(ev.map(function(o){var e=o.e;return '<li class="row"><b class="when">'+h(rel(o.t))+(e.tm?'<br>'+h(fmtT(e.tm)):'')+'</b><span class="name">'+h(e.n)+'<br><small>'+h(evMeta(e))+'</small></span></li>'}).join('')||'<li class="row muted">Nothing scheduled. <button class="sm" data-act="tab" data-t="dates">Add a date</button></li>')+'</ul></div>'+
 (ups.length?'<div class="card"><h3>Home upkeep</h3><ul class="rows">'+ups.map(function(u){return '<li class="row"><span class="name">'+h(u.n)+'<br>'+dueTag(u)+'</span><button class="sm" data-act="updone" data-id="'+h(u.id)+'">Done</button></li>'}).join('')+'</ul></div>':'')+
 '<div class="card"><h3>Grocery list · '+open.length+' item'+(open.length===1?'':'s')+'</h3><div class="chips" style="margin-bottom:10px">'+(stores.map(function(st){var n=open.filter(function(i){return i.s===st}).length;return n?'<button class="chip" data-act="gostore" data-s="'+st+'">'+st+' <b>'+n+'</b></button>':''}).join('')||'<span class="muted">All clear.</span>')+'</div><form class="inline" data-form="additem"><label class="grow">Quick add<input id="gi-n" list="ml" required autocomplete="off" placeholder="Add an item"></label><input id="gi-q" type="hidden" value="1"><input id="gi-s" type="hidden" value=""><button class="primary">Add</button></form></div>'+
@@ -421,7 +438,7 @@ var now=new Date(),td=tonight(),ev=upcoming(120,4),hr=now.getHours(),tn=trashNot
 var sb=seasonBoard(),greet=sb.s.greet||{morning:'Good morning',afternoon:'Good afternoon'}[sb.tod]||'Good evening';
 var tnt=td?planLabel(td):(preppedTotal()?'Nothing planned. '+preppedTotal()+' prepped meals on hand.':'No dinner planned');
 var left=chores.filter(function(c){return !choreDone(c)&&c.f==='Daily'}).length,w0=wx&&wx[0];
-return '<div class="board'+(sb.lit?' lit':'')+(sb.dark?' dk':'')+'" data-tv="'+ui.tv+'" data-tod="'+sb.tod+'" style="background:'+sb.bg+'">'+sb.deco+'<div class="hd"><b>'+greet+', Christina and Danny'+sb.orn+'</b><span class="rt">'+(sb.s.note?'<span class="note">'+h(sb.s.note)+'</span>':'')+(tn?'<span class="alert">'+tn.big+'</span>':'')+(w0?'<span class="wxh">'+wxIcon(w0.c)+w0.hi+'° / '+w0.lo+'°</span>':'')+'<span id="tvClock">'+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span></span></div>'+
+return '<div class="board'+(sb.lit?' lit':'')+(sb.dark?' dk':'')+'" data-tv="'+ui.tv+'" data-tod="'+sb.tod+'" style="background:'+sb.bg+'">'+sb.deco+'<div class="hd"><b>'+greet+', Christina and Danny'+sb.orn+'</b><span class="rt">'+(sb.s.note?'<span class="note">'+h(sb.s.note)+'</span>':'')+(tn?'<span class="alert">'+tn.big+'</span>':'')+tvNotePill()+(w0?'<span class="wxh">'+wxIcon(w0.c)+w0.hi+'° / '+w0.lo+'°</span>':'')+'<span id="tvClock">'+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span></span></div>'+
 '<div class="photo" id="tvphoto" style="background:linear-gradient(135deg,#7FA9F5,#2A4A9E)">'+(ui.photo?photoHTML(ui.photo,ui.photoFit,'on'):(photos.length?'':'<div class="empty">Add photos to your Drive folder and they show up here.</div>'))+'</div>'+
 '<div class="stack"><div class="panel"><h5>Dinner tonight</h5><div class="big">'+h(tnt)+'</div></div><div class="panel"><h5>Coming up</h5><ul>'+(ev.map(function(o){var e=o.e;return '<li><b>'+h(fmtD(o.t))+(e.tm?'<br>'+h(fmtT(e.tm)):'')+'</b><span>'+h(e.n)+'<small>'+h(evMeta(e))+'</small></span></li>'}).join('')||'<li>Nothing scheduled</li>')+'</ul></div></div>'+
 '<div class="bt"><div class="panel"><h5>Dinners this week</h5><div class="wk">'+[0,1,2,3,4,5,6].map(function(i){return '<div'+(i===today.getDay()?' class="now"':'')+'><b>'+dnames[i]+'</b>'+h(planLabel(plan[iso(addDays(wk,i))]).replace('Prepped: ','').replace('Not planned','–'))+'</div>'}).join('')+'</div></div><div class="panel"><h5>At a glance</h5><div>'+preppedTotal()+' prepped meals</div><div>'+left+(left===1?' daily chore left':' daily chores left')+'</div></div></div></div>'}
@@ -442,6 +459,30 @@ return '<h2>Dates and upkeep</h2>'+'<h3>Coming up ('+up.length+')</h3><div class
 '<details'+(ui.pending||ui.importMsg?' open':'')+'><summary>Import a calendar</summary><div class="body"><p class="muted" style="margin-top:0">Upload a calendar file (.ics, like a Google Calendar export) or a spreadsheet saved as .csv with columns Date, Time, Event, Where, Who, Repeat. A header row is optional. For a PDF or a photo of a calendar, send it to Claude in chat and it will convert it.</p><div class="inline" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><label style="display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)">For<select id="im-w" data-ui="imWho">'+opts(ui.imWho,['Christina','Danny','Both'])+'</select></label><label style="display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)">Label<input id="im-l" data-ui="imTag" value="'+h(ui.imTag)+'" style="width:130px"></label></div><input type="file" id="im-f" accept=".ics,.csv,.txt" data-import="1" aria-label="Choose a calendar file">'+(ui.importMsg?'<p class="muted" style="margin:8px 0 0">'+h(ui.importMsg)+'</p>':'')+pv+'</div></details>'+
 '<h3>Trash days</h3><div class="card"><div class="chips">'+dnames.map(function(n,i){var on=trashDays.indexOf(i)>-1;return '<button class="chip'+(on?' on':'')+'" data-act="trash" data-d="'+i+'" aria-pressed="'+on+'">'+n+'</button>'}).join('')+'</div><p class="muted" style="margin:8px 0 0">A big alert shows on the morning of trash day.</p></div>'+
 '<h3>Home upkeep</h3><div class="card"><ul class="rows">'+(ups.map(function(u){return '<li class="row"><span class="name">'+h(u.n)+'<br><small>Every '+(u.m===1?'month':u.m+' months')+' · '+(u.last==null?'tap Done when you do it':'last done '+h(fmtD(u.last)))+'</small>'+(u.last==null?'':'<br>'+dueTag(u))+'</span><button class="sm" data-act="updone" data-id="'+h(u.id)+'">Done</button><button class="x" data-act="rmup" data-id="'+h(u.id)+'" aria-label="Remove '+h(u.n)+'">×</button></li>'}).join('')||'<li class="row muted">Nothing yet.</li>')+'</ul><details style="margin:10px 0 0"><summary>Add an upkeep task</summary><div class="body"><form class="inline" data-form="upkeep"><label class="grow">Task<input id="u-n" required placeholder="Change the water filter"></label><label>Every (months)<input id="u-m" type="number" min="1" value="6" style="width:90px"></label><label>Last done<input id="u-l" type="date"></label><button class="primary">Add</button></form></div></details></div>'};
+/* ---------- notes between Christina and Danny ---------- */
+function ncall(fn,arg,done){if(typeof window.nestCall!=='function')return;window.nestCall(fn,arg).then(function(S){load(S);render();done&&done(true)},function(){toast('Could not send that. Check your connection and try again.');done&&done(false)})}
+function unseenFor(w){return notes.filter(function(m){return m.to===w&&!m.seen})}
+function whenTxt(v){var d=new Date(v);if(isNaN(d))return '';var t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),dd=new Date(d);dd.setHours(0,0,0,0);
+  return (dd.getTime()===today.getTime()?'Today':dd.getTime()===addDays(today,-1)?'Yesterday':fmtD(dd))+' at '+t}
+function showNotes(){var box=$('#note');if(!box||document.body.classList.contains('tvmode')||!me)return;
+  var u=unseenFor(me);if(!u.length){box.hidden=true;return}
+  var key=u.map(function(m){return m.id}).join();if(noteShown.key===key&&!box.hidden)return;noteShown.key=key;
+  var from=NAMES[u[0].from];
+  box.innerHTML='<div class="pop"><h2 id="noteTitle">'+(u.length>1?u.length+' notes from ':'A note from ')+h(from)+'</h2>'+
+    u.map(function(m){return '<div class="one"><p>'+h(m.text)+'</p><small>'+h(whenTxt(m.sent))+'</small></div>'}).join('')+
+    '<button class="primary" data-act="closenote">Close</button></div>';
+  box.hidden=false;var b=box.querySelector('button');if(b)b.focus()}
+function noteCard(){
+  if(!me)return '<div class="card"><h3>Who is using this phone?</h3><p class="muted" style="margin:-4px 0 10px">Pick once so notes go to the right person.</p><div class="who2"><button class="primary" data-act="iam">I\'m Danny</button><button data-act="iamc">I\'m Christina</button></div></div>';
+  var to=NAMES[OTHER[me]],mine=notes.filter(function(m){return m.from===me}),last=mine[mine.length-1];
+  var st=last?(last.seen?'Your last note: seen '+whenTxt(last.seen):'Your last note is waiting for '+to+' to see it'):'';
+  return '<div class="card notecard"><h3>Note for '+h(to)+'</h3><div class="chips">'+['Love you','Running late','Call me when you can','Thinking of you'].map(function(q){return '<button class="chip" data-act="noteq" data-q="'+h(q)+'">'+h(q)+'</button>'}).join('')+'</div>'+
+    '<form data-form="note"><textarea id="note-t" maxlength="500" aria-label="Note for '+h(to)+'" placeholder="Write a short note. It pops up when '+h(to)+' opens Our Nest.">'+h(ui.noteText)+'</textarea>'+
+    '<div class="sendrow"><small class="muted">'+h(st)+'</small><button class="primary">Send</button></div></form></div>'}
+function tvNotePill(){var u=notes.filter(function(m){return !m.seen});if(!u.length)return '';
+  var pairs={};u.forEach(function(m){pairs[m.to]=m.from});
+  return Object.keys(pairs).map(function(t){return '<span class="notepill">New note for '+h(NAMES[t])+' from '+h(NAMES[pairs[t]])+'</span>'}).join('')}
+
 /* ---------- render ---------- */
 function render(){
 needRender=false;
@@ -456,6 +497,10 @@ function byId(a,id){return a.filter(function(x){return String(x.id)===String(id)
 
 /* ---------- actions ---------- */
 var A={
+closenote:function(){var u=me?unseenFor(me):[];$('#note').hidden=true;if(u.length){u.forEach(function(m){m.seen=new Date().toISOString()});ncall('seenMessages',{ids:u.map(function(m){return m.id})})}},
+noteq:function(d){var t=$('#note-t');ui.noteText=(t&&t.value.trim()?t.value.trim()+' ':'')+d.q},
+iam:function(){ncall('iam',{who:'danny'},function(ok){if(ok)toast('Hi Danny! This phone is yours now.')})},
+iamc:function(){location.href='/login?switch=1'},
 tab:function(d){go(d.t);if(d.t==='tv'&&!ui.photo)setTimeout(nextPhoto,100)},
 store:function(d){ui.store=d.s;render()},
 mstore:function(d){ui.mstore=d.s;ui.mtext=($('#mi-n')||{}).value||''},
@@ -498,6 +543,8 @@ document.addEventListener('change',function(e){var t=e.target,d=t.dataset||{};
   if(d.import&&t.files&&t.files[0]){var f=t.files[0],r=new FileReader();r.onload=function(){try{var txt=String(r.result),items=(/\.ics$/i.test(f.name)||/BEGIN:VCALENDAR/.test(txt))?itemsFromICS(txt):itemsFromCSV(txt);ui.pending=items.length?{name:f.name,items:items}:null;ui.importMsg=items.length?'':'No events found in that file.'}catch(x){ui.pending=null;ui.importMsg='Could not read that file.'}render()};r.onerror=function(){ui.importMsg='Could not read that file.';render()};r.readAsText(f)}});
 function lines(t){return t.split(/\n/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){var m=l.match(/^(.*?)[,\s]+(\d+)$/);return m?[m[1].trim(),parseInt(m[2],10)]:[l,1]})}
 var F={
+note:function(){var t=$('#note-t'),v=t?t.value.trim():'';if(!v)return;var b=document.querySelector('[data-form="note"] button');if(b)b.disabled=true;
+  ncall('sendMessage',{text:v},function(ok){if(ok){ui.noteText='';var x=$('#note-t');if(x)x.value='';toast('Sent to '+NAMES[OTHER[me]])}else{var y=document.querySelector('[data-form="note"] button');if(y)y.disabled=false}})},
 addmisc:function(){var n=$('#mi-n').value;ui.mtext='';if(!n.trim())return;addMisc(n,ui.mstore)},
 additem:function(){var n=$('#gi-n').value;if(!n.trim())return;addList(n,$('#gi-q').value,$('#gi-s').value||null);toast(cap(n)+' added')},
 newitem:function(){var n=$('#ni-n').value;if(!n.trim())return;if(findM(n)){toast(cap(n)+' is already on the list');return}ensure(n,$('#ni-c').value,$('#ni-s').value);toast(cap(n)+' added to the pantry list')},
@@ -509,6 +556,8 @@ chore:function(){var c={id:nid(),n:cap($('#c-n').value),f:$('#c-f').value,doneOn
 upkeep:function(){var u={id:nid(),n:cap($('#u-n').value),m:Math.max(1,parseInt($('#u-m').value,10)||1),last:$('#u-l').value?pDate($('#u-l').value):null};upkeep.push(u);op({t:'upsert',tab:'Upkeep',row:{id:u.id,task:u.n,everyMonths:u.m,lastDone:u.last==null?'':iso(u.last)}});toast('Upkeep task added')},
 event:function(){var v=$('#e-d').value;if(!v)return;var e={id:nid(),t:pDate(v),tm:$('#e-t').value,w:$('#e-w').value.trim(),who:$('#e-who').value,n:cap($('#e-n').value),rep:$('#e-r').value,src:''};events.push(e);op({t:'upsert',tab:'Events',row:evRow(e)});toast('Event added')}};
 document.addEventListener('submit',function(e){e.preventDefault();var f=F[e.target.dataset.form];if(f){if(document.activeElement)document.activeElement.blur();f();render();commit()}});
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='note-t')ui.noteText=e.target.value});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#note').hidden){A.closenote();render()}});
 document.addEventListener('focusout',function(){if(needRender)setTimeout(function(){var a=document.activeElement;if(needRender&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))render()},400)});
 
 /* TV rotation and clock */

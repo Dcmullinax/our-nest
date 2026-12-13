@@ -35,7 +35,7 @@ return '<h2>Import and backup</h2>'+
 '<input type="file" accept=".csv,.txt,text/csv" data-dimport="1" aria-label="Choose a .csv file">'+(ui.dmsg?'<p class="muted" style="margin:8px 0 0">'+h(ui.dmsg)+'</p>':'')+pv+'</div>'+
 '<h3>Download a backup</h3><div class="card"><p class="muted" style="margin-top:0">Saves your lists as spreadsheet files (.csv) that open in Google Sheets or Excel.</p>'+
 '<p style="margin:0 0 10px"><button class="primary" data-act="dzip">Download everything (.zip)</button></p><div class="chips">'+[['Grocery','Groceries'],['Pantry','Pantry'],['Events','Events'],['Recipes','Recipes'],['Dinners','Dinners'],['Chores','Chores'],['Upkeep','Upkeep']].map(function(t){return '<button class="chip" data-act="dcsv" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div></div>'+
-'<p style="margin-top:16px"><a href="/logout" class="muted">Sign out of this device</a></p>'};
+'<p style="margin-top:16px" class="muted">'+(me?'Signed in as '+NAMES[me]+'. ':'')+'<a href="/login?switch=1" class="muted">Switch person</a> · <a href="/logout" class="muted">Sign out of this device</a></p>'};
 function stamp(){return iso(today)}
 Object.assign(A,{
 dkind:function(d){ui.dkind=d.k;ui.dimp=null;ui.dmsg=''},
