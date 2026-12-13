@@ -6,6 +6,7 @@ data = (root / 'src/data-view.js').read_text()
 season = (root / 'src/season.js').read_text()
 receipt = (root / 'src/receipt.js').read_text()
 freezer = (root / 'src/freezer.js').read_text()
+freezer = (root / 'src/freezer.js').read_text()
 
 def rep(old, new, count=1):
     global html

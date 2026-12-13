@@ -38,7 +38,7 @@ function seasonOf(d){
   if(w==='rain'&&s.deco.indexOf('drizzle')<0)s.deco.push('drizzle');
   if(w==='snow'&&s.deco.indexOf('snow')<0)s.deco.push('snow');
   /* birthdays and anniversaries on the calendar */
-  var t=d.getTime();events.forEach(function(e){if(/birthday|anniversary/i.test(e.n)&&nextOcc(e)===t){s.deco.push(/anniv/i.test(e.n)?'hearts':'balloons');s.note=e.n}});
+  var t=d.getTime();events.forEach(function(e){if((e.kind==='birthday'||/birthday|anniversary/i.test(e.n))&&nextOcc(e)===t){s.deco.push(/anniv/i.test(e.n)?'hearts':'balloons');s.note=e.n}});
   return s}
 
 /* Backgrounds: [light top, light bottom, evening top, evening bottom, night top, night bottom]. Blue stays the heart. */
