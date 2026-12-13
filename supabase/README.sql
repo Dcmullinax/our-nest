@@ -1,0 +1,1 @@
+-- Schema lives in the Supabase project migrations (our_nest_core, fix_nest_apply_key_var).
