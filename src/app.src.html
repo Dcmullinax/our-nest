@@ -95,11 +95,13 @@ details>.body{padding:12px 14px;background:var(--surface);border:1px solid var(-
 .day select{width:100%}
 .day{align-items:start}.day>b{padding-top:12px}
 .slots{display:grid;gap:6px}
-.day .slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;text-align:left;width:100%;min-height:46px;padding:9px 14px;border-radius:16px;background:var(--surface)}
-.slot small{font:600 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;width:50px;flex:none}
+.day .slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;text-align:left;width:100%;min-height:42px;padding:8px 14px;border-radius:16px;background:var(--surface)}
+.slot small{font:600 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;width:72px;flex:none}
 .slot span{flex:1;font-weight:600;min-width:0}
 .slot.empty span{color:var(--accent);font-weight:500}
-.slot em{width:100%;font-style:normal;color:var(--muted);font-size:13px;padding-left:60px}
+.slot em{width:100%;font-style:normal;color:var(--muted);font-size:13px;padding-left:82px}
+.day .slot.done span{color:var(--muted)}
+.pick details.fz{margin:12px 0 0}.pick details.fz>summary{padding:10px 14px;font-size:14px;box-shadow:none}.pick details.fz[open]>summary{margin-bottom:8px;border-radius:26px}
 .day .slot.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .pick{margin:2px 0 10px;padding:14px;border-radius:20px;background:var(--accent-soft)}
 .pick h5{margin:14px 0 6px;font:600 12px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -264,7 +266,7 @@ function yes(v){return /^(yes|true|y|1|x)$/i.test(String(v||'').trim())}
 
 /* ---------- state (filled from the Google Sheet) ---------- */
 var me='',notes=[],noteShown={},NAMES={danny:'Danny',christina:'Christina'},OTHER={danny:'christina',christina:'danny'};
-var photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},lunch={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
+var photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},lunch={},breakfast={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
 var ui={tab:'today',noteText:'',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
 var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];
 var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['recipes','Recipes'],['dinners','Meals'],['chores','Chores'],['dates','Dates']];
@@ -278,7 +280,7 @@ function load(S){
   list=(S.Grocery||[]).map(function(r){return {id:r.id,n:r.item,q:Math.max(1,num(r.qty,1)),s:stores.indexOf(r.store)>-1?r.store:'Anywhere',b:yes(r.bought),m:yes(r.misc),prev:r.prev===''?null:num(r.prev)}});
   usual=String(settings.usual||'').split(',').map(function(x){return x.trim()}).filter(Boolean);
   recipes=(S.Recipes||[]).map(function(r){return {id:r.id,n:r.name,note:r.note,last:pDate(r.lastCooked),ing:String(r.ingredients||'').split(';').map(function(x){x=x.trim();if(!x)return null;var i=x.lastIndexOf(':');return i>0?[x.slice(0,i).trim(),num(x.slice(i+1),1)]:[x,1]}).filter(Boolean)}});
-  plan={};lunch={};(S.Dinners||[]).forEach(function(r){var d=String(r.date||''),t=pDate(d);if(t==null||!r.plan)return;if(/lunch$/i.test(d))lunch[iso(t)]=r.plan;else plan[iso(t)]=r.plan});
+  plan={};lunch={};breakfast={};(S.Dinners||[]).forEach(function(r){var d=String(r.date||''),t=pDate(d);if(t==null||!r.plan)return;if(/lunch$/i.test(d))lunch[iso(t)]=r.plan;else if(/breakfast$/i.test(d))breakfast[iso(t)]=r.plan;else plan[iso(t)]=r.plan});
   prepped=(S.Prepped||[]).map(function(r){return {n:r.name,q:num(r.portions),where:r.where||'Freezer'}}).filter(function(p){return p.q>0});
   chores=(S.Chores||[]).map(function(r){return {id:r.id,n:r.name,f:/^(Daily|Weekly|Monthly)$/.test(r.frequency)?r.frequency:'Weekly',doneOn:r.doneOn}});
   var G=(S.Goals||[]).map(function(r){return {id:r.id,w:r.who,n:r.name,t:Math.max(1,num(r.target,1)),raw:num(r.progress),per:r.period==='week'?'week':'month',ps:r.periodStart}});
@@ -362,28 +364,61 @@ function evRow(e){return {id:e.id,date:iso(e.t),time:e.tm||'',place:e.w||'',who:
 function ago(t){if(t==null)return 'not yet';var d=Math.round((today.getTime()-t)/DAY);if(d<=0)return 'today';if(d===1)return 'yesterday';if(d<28)return d+' days ago';return Math.round(d/7)+' weeks ago'}
 function missing(r){return r.ing.map(function(x){var st=isSt(x[0]),have=pantry[x[0]]||0;if(st)return {n:x[0],q:x[1],have:have,st:true,need:have>0?0:x[1]};return {n:x[0],q:x[1],have:have,need:Math.max(0,x[1]-have)}})}
 function recById(i){return recipes.filter(function(r){return String(r.id)===String(i)})[0]}
-/* A plan value: r:<recipe id>, p:<prepped meal>, t:<typed meal>[\n<note>], out, plans. Lunch rows use the key "<date> lunch". */
-function pv(v){v=String(v||'');if(v.indexOf('t:')===0){var i=v.indexOf('\n');return {k:'t',n:i<0?v.slice(2):v.slice(2,i),note:i<0?'':v.slice(i+1)}}return {k:v.charAt(1)===':'?v.charAt(0):v,n:v.slice(2),note:''}}
-function planLabel(v){if(!v)return 'Not planned';if(v==='out')return 'Eating out';if(v==='plans')return 'Other plans';var p=pv(v);if(p.k==='t')return p.n;if(p.k==='r'){var r=recById(p.n);return r?r.n:'Not planned'}return 'Prepped: '+p.n}
+/* Meal plans live in the Dinners tab. Key: "<date>" (dinner), "<date> lunch", "<date> breakfast".
+   Value: r:<recipe id>, p:<prepped meal>, f:<freezer item>, t:<typed meal>, out, plans; or JSON {v,note,st,made,froze,w}
+   when it has a note, a stage (cooked/eaten), portions, or who it's for. Old "t:name\nnote" values still read. */
+var MEALS=[['b','Breakfast'],['l','Lunch'],['d','Dinner']];
+function mealName(m){return m==='b'?'Breakfast':m==='l'?'Lunch':'Dinner'}
+function mealMap(m){return m==='b'?breakfast:m==='l'?lunch:plan}
+function pv(v){v=String(v||'');var o={};if(v.charAt(0)==='{'){try{o=JSON.parse(v)||{}}catch(e){o={}}v=String(o.v||'')}
+  var r;if(v.indexOf('t:')===0){var i=v.indexOf('\n');r={k:'t',n:i<0?v.slice(2):v.slice(2,i),note:i<0?'':v.slice(i+1)}}else r={k:v.charAt(1)===':'?v.charAt(0):v,n:v.slice(2),note:''};
+  r.base=r.k==='t'?'t:'+r.n:v;if(o.note)r.note=String(o.note);r.st=o.st||'';r.made=parseInt(o.made,10)||0;r.froze=parseInt(o.froze,10)||0;r.w=o.w||'';return r}
+function mkv(p){if(!p.base)return '';if(!p.note&&!p.st&&!p.w)return p.base;var o={v:p.base};if(p.note)o.note=p.note;if(p.st)o.st=p.st;if(p.made)o.made=p.made;if(p.froze)o.froze=p.froze;if(p.w)o.w=p.w;return JSON.stringify(o)}
+function pLabel(p){if(!p.base)return 'Not planned';if(p.base==='out')return 'Eating out';if(p.base==='plans')return 'Other plans';if(p.k==='t'||p.k==='f')return p.n;if(p.k==='r'){var r=recById(p.n);return r?r.n:'Not planned'}return 'Prepped: '+p.n}
+function planLabel(v){return pLabel(pv(v))}
 function planNote(v){return pv(v).note}
-function atHome(v){return !!v&&/^[rpt]:/.test(v)}
+function atHome(v){return /^[rptf]$/.test(pv(v).k)&&!!pv(v).base}
 function isRecipeName(n){n=String(n).toLowerCase();return recipes.some(function(r){return r.n.toLowerCase()===n})}
-function slotGet(k,m){return (m==='l'?lunch:plan)[k]||''}
-function setSlot(k,m,v){var src=m==='l'?lunch:plan,key=m==='l'?k+' lunch':k;if(v){src[k]=v;op({t:'upsert',tab:'Dinners',row:{date:key,plan:v}})}else{delete src[k];op({t:'del',tab:'Dinners',key:key})}}
-function recentTyped(m){var src=m==='l'?lunch:plan,seen={},out=[];Object.keys(src).sort().reverse().forEach(function(k){var p=pv(src[k]);if(p.k!=='t'||seen[p.n.toLowerCase()])return;seen[p.n.toLowerCase()]=1;out.push(p.n)});
-  out=out.slice(0,8);(m==='l'?['Leftovers','Sandwiches','Salad','Soup']:['Leftovers','Sandwiches','Breakfast for dinner']).forEach(function(n){if(!seen[n.toLowerCase()]&&out.length<10){seen[n.toLowerCase()]=1;out.push(n)}});return out}
-function dinnerDone(){return settings.dinnerDone===iso(today)}
-function markDinnerDone(){settings.dinnerDone=iso(today);op({t:'upsert',tab:'Settings',row:{key:'dinnerDone',value:settings.dinnerDone}})}
-function ateBtn(){var v=tonight();if(!atHome(v))return '';if(dinnerDone())return '<div class="muted" style="margin-top:6px">✓ Counted as a dinner at home</div>';return '<div class="acts" style="margin-top:8px"><button class="sm primary" data-act="ate">We ate at home</button></div>'}
-function lunchLine(){var v=lunch[iso(today)];return v?'<div class="muted" style="margin-top:6px">Lunch: <b>'+h(planLabel(v))+'</b>'+(planNote(v)?' · '+h(planNote(v)):'')+'</div>':''}
-function slotBtn(k,m){var v=slotGet(k,m),on=ui.dpick===k+'|'+m,nt=planNote(v);return '<button class="slot'+(v?'':' empty')+(on?' on':'')+'" data-act="dpick" data-k="'+k+'|'+m+'" aria-expanded="'+on+'"><small>'+(m==='l'?'Lunch':'Dinner')+'</small><span>'+h(v?planLabel(v):'+ Add')+'</span>'+(nt?'<em>'+h(nt)+'</em>':'')+'</button>'}
-function pickerHTML(k,m){var v=slotGet(k,m),p=pv(v),km=k+'|'+m,chip=function(val,lab){return '<button class="chip'+(v===val?' on':'')+'" data-act="dset" data-k="'+km+'" data-v="'+h(val)+'">'+h(lab)+'</button>'};
-var rs=recipes.map(function(r){return chip('r:'+r.id,r.n)}).join(''),ps=prepped.map(function(x){return chip('p:'+x.n,x.n+' · '+x.q+' left')}).join('');
-return '<div class="pick"><h5 style="margin-top:0">Quick picks</h5><div class="chips">'+recentTyped(m).map(function(n){return chip('t:'+n,n)}).join('')+'</div>'+
-(rs?'<h5>Recipes</h5><div class="chips">'+rs+'</div>':'')+(ps?'<h5>Prepped meals</h5><div class="chips">'+ps+'</div>':'')+
-'<h5>Or type it in</h5><form class="inline" data-form="dtype" data-k="'+km+'"><label class="grow">Meal<input id="dt-n" required autocomplete="off" placeholder="e.g. Sandwiches" value="'+h(p.k==='t'?p.n:'')+'"></label><label class="grow">Note (optional)<input id="dt-o" autocomplete="off" placeholder="e.g. turkey and chips" value="'+h(p.note)+'"></label><button class="primary">Save</button></form>'+
-'<h5>Other</h5><div class="chips">'+chip('out','Eating out')+chip('plans','Other plans')+(v?'<button class="chip" data-act="dset" data-k="'+km+'" data-v="">Clear</button>':'')+'<button class="chip" data-act="dpick" data-k="'+km+'">Close</button></div>'+
-(p.k==='t'&&!isRecipeName(p.n)?'<p style="margin:12px 0 0"><button class="sm" data-act="torecipe" data-n="'+h(p.n)+'">Save “'+h(p.n)+'” as a recipe</button></p>':'')+'</div>'}
+function slotGet(k,m){return mealMap(m)[k]||''}
+function setSlot(k,m,v){var src=mealMap(m),key=m==='b'?k+' breakfast':m==='l'?k+' lunch':k;if(v){src[k]=v;op({t:'upsert',tab:'Dinners',row:{date:key,plan:v}})}else{delete src[k];op({t:'del',tab:'Dinners',key:key})}}
+function recentTyped(m){var src=mealMap(m),seen={},out=[];Object.keys(src).sort().reverse().forEach(function(k){var p=pv(src[k]);if(p.k!=='t'||seen[p.n.toLowerCase()])return;seen[p.n.toLowerCase()]=1;out.push(p.n)});
+  out=out.slice(0,8);({b:['Eggs and toast','Oatmeal','Yogurt','Cereal'],l:['Leftovers','Sandwiches','Salad','Soup'],d:['Leftovers','Sandwiches','Breakfast for dinner']})[m].forEach(function(n){if(!seen[n.toLowerCase()]&&out.length<10){seen[n.toLowerCase()]=1;out.push(n)}});return out}
+function dinnerDone(){return pv(tonight()).st==='eaten'||settings.dinnerDone===iso(today)}
+function isDinnerGoal(){return house&&/dinner/i.test(house.n)}
+function addPrepped(n,q,where){var p=prepped.filter(function(x){return x.n.toLowerCase()===n.toLowerCase()})[0];if(p){p.q=Math.max(0,p.q+q);op({t:'bump',tab:'Prepped',key:p.n,col:'portions',delta:q,min:0})}else if(q>0){prepped.push({n:n,q:q,where:where||'Freezer'});op({t:'upsert',tab:'Prepped',row:{name:n,portions:q,where:where||'Freezer'}})}}
+/* Uses up what a meal takes from the pantry, once: the first time it is marked cooked or eaten. */
+function mealUse(p){if(p.k==='r'){var r=recById(p.n);if(r){missing(r).forEach(function(x){if(!x.st)bumpCount(x.n,-x.q)});r.last=today.getTime();op({t:'set',tab:'Recipes',key:r.id,col:'lastCooked',value:iso(today)})}}else if(p.k==='f'&&findM(p.n))bumpCount(findM(p.n).n,-1)}
+function setStage(k,m,st,made,froze){var p=pv(slotGet(k,m));if(!atHome(p.base))return;var was=p.st;
+  if(!was&&st)mealUse(p);
+  if(st==='cooked'){var add=froze-p.froze;if(add)addPrepped(pLabel(p),add,'Freezer');p.made=made;p.froze=froze}
+  if(st==='eaten'&&was!=='eaten'&&p.k==='p')addPrepped(p.n,-1);
+  if(m==='d'&&isDinnerGoal()){if(st==='eaten'&&was!=='eaten'&&!(k===iso(today)&&settings.dinnerDone===k))bumpGoal(house);else if(was==='eaten'&&st!=='eaten'){house.p=Math.max(0,house.p-1);op({t:'upsert',tab:'Goals',row:goalRow(house)})}}
+  p.st=st;if(!st){p.made=0;p.froze=0}setSlot(k,m,mkv(p));return p}
+function stageText(p){return p.st==='eaten'?'✓ Eaten':p.st==='cooked'?'Cooked'+(p.made?' · '+p.made+' made':'')+(p.froze?', '+p.froze+' frozen':''):''}
+function ateBtn(){var v=tonight();if(!atHome(v))return '';if(dinnerDone())return '<div class="muted" style="margin-top:6px">✓ Eaten. Counted as a dinner at home</div>';return '<div class="acts" style="margin-top:8px"><button class="sm primary" data-act="dst" data-k="'+iso(today)+'|d" data-s="eaten">We ate at home</button></div>'}
+function lunchLine(){var t=iso(today),hr=new Date().getHours();return MEALS.slice(0,2).map(function(x){var v=mealMap(x[0])[t];if(!v||(x[0]==='b'&&hr>=11))return '';return '<div class="muted" style="margin-top:6px">'+x[1]+': <b>'+h(planLabel(v))+'</b>'+(planNote(v)?' · '+h(planNote(v)):'')+'</div>'}).join('')}
+function slotBtn(k,m){var v=slotGet(k,m),p=pv(v),on=ui.dpick===k+'|'+m,sub=[p.w?'Just '+p.w:'',p.note,stageText(p)].filter(Boolean).join(' · ');
+  return '<button class="slot'+(v?'':' empty')+(on?' on':'')+(p.st==='eaten'?' done':'')+'" data-act="dpick" data-k="'+k+'|'+m+'" aria-expanded="'+on+'"><small>'+mealName(m)+'</small><span>'+h(v?pLabel(p):'+ Add')+'</span>'+(sub?'<em>'+h(sub)+'</em>':'')+'</button>'}
+function pickerHTML(k,m){var v=slotGet(k,m),p=pv(v),km=k+'|'+m,chip=function(val,lab){return '<button class="chip'+(p.base===val?' on':'')+'" data-act="dset" data-k="'+km+'" data-v="'+h(val)+'">'+h(lab)+'</button>'};
+  var rs=recipes.map(function(r){return chip('r:'+r.id,r.n)}).join(''),ps=prepped.map(function(x){return chip('p:'+x.n,x.n+' · '+x.q+' left')}).join('');
+  var fz=master.filter(function(x){return x.c==='Freezer'&&(pantry[x.n]||0)>0}),fzc=fz.map(function(x){return chip('f:'+x.n,x.n)}).join('');
+  var choose='<h5 style="margin-top:0">Quick picks</h5><div class="chips">'+recentTyped(m).map(function(n){return chip('t:'+n,n)}).join('')+'</div>'+
+  (rs?'<h5>Recipes</h5><div class="chips">'+rs+'</div>':'')+(ps?'<h5>Prepped meals</h5><div class="chips">'+ps+'</div>':'')+
+  (fzc?'<details class="fz"><summary>From the freezer ('+fz.length+')</summary><div class="chips">'+fzc+'</div></details>':'')+
+  '<h5>Or type it in</h5><form class="inline" data-form="dtype" data-k="'+km+'"><label class="grow">Meal<input id="dt-n" required autocomplete="off" placeholder="e.g. Sandwiches" value="'+h(p.k==='t'?p.n:'')+'"></label><label class="grow">Note (optional)<input id="dt-o" autocomplete="off" placeholder="e.g. turkey and chips" value="'+h(p.note)+'"></label><button class="primary">Save</button></form>'+
+  '<h5>Other</h5><div class="chips">'+chip('out','Eating out')+chip('plans','Other plans')+'</div>';
+  if(!v)return '<div class="pick">'+choose+'<div class="chips" style="margin-top:12px"><button class="chip" data-act="dpick" data-k="'+km+'">Close</button></div></div>';
+  var home=atHome(v),moves=[1,2,3,4,5,6].map(function(n){var t=addDays(pDate(k),n),tk=iso(t),busy=!!slotGet(tk,m);return '<button class="chip" data-act="dmove" data-k="'+km+'" data-to="'+tk+'">'+(n===1?'Next day':dnames[new Date(t).getDay()]+' '+new Date(t).getDate())+(busy?' ⇄':'')+'</button>'}).join('');
+  var stg=home?'<h5 style="margin-top:0">Where it\'s at</h5><div class="chips stage">'+[['','Planned'],['cooked','Cooked'],['eaten','Eaten']].filter(function(s){return !(s[0]==='cooked'&&p.k==='p')}).map(function(s){return '<button class="chip'+(p.st===s[0]?' on':'')+'" data-act="dst" data-k="'+km+'" data-s="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div>'+
+    (ui.cook===km?'<form class="inline" data-form="dcook" data-k="'+km+'" style="margin-top:10px"><label>Portions made<input id="dc-m" type="number" min="0" inputmode="numeric" value="'+(p.made||'')+'" style="width:90px"></label><label>Into the freezer<input id="dc-f" type="number" min="0" inputmode="numeric" value="'+(p.froze||0)+'" style="width:90px"></label><button class="primary">Save</button></form><p class="muted" style="margin:6px 0 0">Frozen portions go on your prepped meals list.</p>':''):'';
+  return '<div class="pick">'+stg+
+  '<h5'+(home?'':' style="margin-top:0"')+'>Who\'s eating</h5><div class="chips">'+[['','Both'],['Christina','Just Christina'],['Danny','Just Danny']].map(function(w){return '<button class="chip'+(p.w===w[0]?' on':'')+'" data-act="dwho" data-k="'+km+'" data-w="'+w[0]+'">'+w[1]+'</button>'}).join('')+'</div>'+
+  '<h5>Move it</h5><div class="chips">'+moves+'</div>'+
+  '<details class="fz"><summary>Change the meal</summary>'+choose+'</details>'+
+  '<div class="chips" style="margin-top:12px"><button class="chip" data-act="dset" data-k="'+km+'" data-v="">Remove</button><button class="chip" data-act="dpick" data-k="'+km+'">Close</button>'+
+  (p.k==='t'&&!isRecipeName(p.n)?'<button class="chip" data-act="torecipe" data-n="'+h(p.n)+'">Save as a recipe</button>':'')+'</div></div>'}
+function weekShop(wk){var need={},n=0;for(var i=0;i<7;i++){var k=iso(addDays(wk,i));MEALS.forEach(function(x){var p=pv(slotGet(k,x[0]));if(p.k!=='r'||p.st)return;var r=recById(p.n);if(r)r.ing.forEach(function(g){need[g[0]]=(need[g[0]]||0)+g[1]})})}
+  Object.keys(need).forEach(function(g){var have=pantry[g]||0,q=isSt(g)?(have>0?0:1):need[g]-have;if(q>0){addList(g,q);n++}});return n}
 function preppedTotal(){return prepped.reduce(function(a,p){return a+p.q},0)}
 function opts(sel,arr){return arr.map(function(a){return '<option'+(a===sel?' selected':'')+'>'+h(a)+'</option>'}).join('')}
 function lowList(){if(!pantrySet())return [];return master.filter(function(m){return (pantry[m.n]||0)<=1&&!list.some(function(i){return i.n===m.n&&!i.b})}).slice(0,8)}
@@ -442,16 +477,20 @@ return '<h2>Pantry</h2><p class="muted" style="margin-top:-4px">Counts update wh
 '<details><summary>Add a lot at once</summary><div class="body"><form data-form="bulk"><label for="bulk-t" class="muted">One per line: name, then a number</label><textarea id="bulk-t" required placeholder="Chicken thighs, 6&#10;Beef chili, 4&#10;Frozen pizza 2"></textarea><div class="inline" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label class="muted" for="bulk-c">New items go in</label><select id="bulk-c">'+opts('Freezer',cats)+'</select><button class="primary">Add all</button></div></form></div></details>'+
 '<details><summary>Add one new item</summary><div class="body"><form class="inline" data-form="newitem"><label class="grow">Item<input id="ni-n" required></label><label>Where<select id="ni-c">'+opts('Pantry',cats)+'</select></label><label>Usual store<select id="ni-s">'+opts('Anywhere',stores)+'</select></label><button class="primary">Add</button></form></div></details>'+out};
 
+function recEditHTML(r){var del=ui.rdel===r.id;return '<div class="card rec"><form data-form="redit" data-id="'+h(r.id)+'"><label class="muted" for="re-n">Name</label><input id="re-n" required style="width:100%" value="'+h(r.n)+'">'+
+  '<label for="re-i" class="muted" style="display:block;margin-top:8px">Ingredients, one per line: name, number</label><textarea id="re-i" placeholder="Rice, 1&#10;Chicken thighs, 2">'+h(r.ing.map(function(x){return x[0]+', '+x[1]}).join('\n'))+'</textarea>'+
+  '<label for="re-d" class="muted" style="display:block;margin-top:8px">Note</label><input id="re-d" style="width:100%" value="'+h(r.note||'')+'">'+
+  '<div class="acts" style="margin-top:10px"><button class="primary">Save</button><button type="button" data-act="redit" data-id="">Cancel</button>'+(del?'<button type="button" class="rmq" data-act="rdel" data-id="'+h(r.id)+'">Delete for good</button>':'<button type="button" data-act="rdelask" data-id="'+h(r.id)+'">Delete</button>')+'</div></form></div>'}
 views.recipes=function(){
 var old=recipes.filter(function(r){return r.last!=null&&(today.getTime()-r.last)/DAY>=28}).slice(0,2);
 return '<h2>Recipes</h2>'+
 (old.length?'<div class="banner"><strong>Haven\'t had these in a while</strong><div class="chips" style="margin-top:8px">'+old.map(function(r){return '<span class="tag">'+h(r.n)+' · '+ago(r.last)+'</span>'}).join('')+'</div></div>':'')+
 (recipes.length?'':'<p class="muted">No recipes yet. Add your first one below.</p>')+
-recipes.map(function(r){var ms=missing(r),short=ms.filter(function(m){return m.need>0}).length;
-return '<div class="card rec"><h4>'+h(r.n)+'</h4><div class="muted">Last made '+ago(r.last)+(short?' · <span class="need">need '+short+' item'+(short>1?'s':'')+'</span>':' · <span class="have">you have everything</span>')+'</div>'+
+recipes.map(function(r){if(ui.redit===r.id)return recEditHTML(r);var ms=missing(r),short=ms.filter(function(m){return m.need>0}).length;
+return '<div class="card rec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h4 style="margin:0">'+h(r.n)+'</h4><button class="sm" data-act="redit" data-id="'+h(r.id)+'">Edit</button></div><div class="muted">Last made '+ago(r.last)+(short?' · <span class="need">need '+short+' item'+(short>1?'s':'')+'</span>':' · <span class="have">you have everything</span>')+'</div>'+
 '<details style="margin:8px 0 0"><summary>Ingredients and notes</summary><div class="body"><ul class="rows">'+ms.map(function(m){return '<li class="row" style="min-height:36px"><span class="name">'+h(m.n)+' <small>x'+m.q+'</small></span><span class="'+(m.need?'need':'have')+'">'+(m.st?(m.need?'out of stock':'in stock'):(m.need?'need '+m.need+' more (have '+m.have+')':'have '+m.have))+'</span></li>'}).join('')+'</ul><p class="muted" style="margin:8px 0 0">'+h(r.note)+'</p></div></details>'+
 '<div class="acts"><button class="primary" data-act="rmissing" data-id="'+h(r.id)+'"'+(short?'':' disabled')+'>Add missing to list</button><button data-act="cooked" data-id="'+h(r.id)+'">Cooked this</button></div></div>'}).join('')+
-'<details'+(recipes.length&&!ui.rcName?'':' open')+'><summary>Add a recipe</summary><div class="body"><form data-form="recipe"><div class="inline" style="display:flex;gap:8px;flex-wrap:wrap"><label class="grow" style="flex:1;display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)">Name<input id="rc-n" required value="'+h(ui.rcName||'')+'"></label></div><label for="rc-i" class="muted" style="display:block;margin-top:8px">Ingredients, one per line: name, number</label><textarea id="rc-i" required placeholder="Rice, 1&#10;Chicken thighs, 2"></textarea><label for="rc-d" class="muted" style="display:block;margin-top:8px">Short note (optional)</label><input id="rc-d" style="width:100%"><button class="primary" style="margin-top:10px">Save recipe</button></form><p class="muted" style="margin-bottom:0">Names not on the pantry list get added to it.</p></div></details>'};
+'<details'+(recipes.length&&!ui.rcName?'':' open')+'><summary>Add a recipe</summary><div class="body"><form data-form="recipe"><div class="inline" style="display:flex;gap:8px;flex-wrap:wrap"><label class="grow" style="flex:1;display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)">Name<input id="rc-n" required value="'+h(ui.rcName||'')+'"></label></div><label for="rc-i" class="muted" style="display:block;margin-top:8px">Ingredients (optional), one per line: name, number</label><textarea id="rc-i" placeholder="Rice, 1&#10;Chicken thighs, 2"></textarea><label for="rc-d" class="muted" style="display:block;margin-top:8px">Short note (optional)</label><input id="rc-d" style="width:100%"><button class="primary" style="margin-top:10px">Save recipe</button></form><p class="muted" style="margin-bottom:0">Names not on the pantry list get added to it.</p></div></details>'};
 
 views.dinners=function(){
 var wk=addDays(weekStart(),7*(ui.wkOff||0)), tv=tonight(), pt=preppedTotal(), b;
@@ -459,9 +498,9 @@ if(tv)b='<div class="banner ok"><strong>Tonight:</strong> '+h(planLabel(tv))+(pl
 else if(pt)b='<div class="banner"><strong>Nothing planned tonight.</strong> You have '+pt+' prepped meals on hand.</div>';
 else b='<div class="banner warn"><strong>No dinner tonight.</strong> Nothing planned and no prepped meals left.</div>';
 var days=[0,1,2,3,4,5,6].map(function(i){var t=addDays(wk,i),k=iso(t),open=ui.dpick&&ui.dpick.indexOf(k+'|')===0;
-return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotBtn(k,'l')+slotBtn(k,'d')+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
+return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotBtn(k,'b')+slotBtn(k,'l')+slotBtn(k,'d')+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
 var wkc='<div class="chips" style="margin-bottom:8px" role="group" aria-label="Which week">'+[[0,'This week'],[1,'Next week']].map(function(w){return '<button class="chip'+((ui.wkOff||0)===w[0]?' on':'')+'" data-act="wk" data-w="'+w[0]+'" aria-pressed="'+((ui.wkOff||0)===w[0])+'">'+w[1]+'</button>'}).join('')+'</div>';
-return '<h2>Meals</h2>'+b+'<div class="card"><h3>Lunch and dinner</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it. Type anything, like sandwiches.</p>'+days+'</div>'+
+return '<h2>Meals</h2>'+b+'<div class="card"><h3>Plan the week</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it, move it, or mark it cooked and eaten. Type anything, like sandwiches.</p>'+days+'<div class="acts" style="margin-top:12px"><button data-act="wkshop">Shop for this week\'s recipes</button></div></div>'+
 '<div class="card"><h3>Prepped meals on hand</h3><ul class="rows">'+(prepped.map(function(p){return '<li class="row"><span class="name">'+h(p.n)+' <small>'+h(p.where)+'</small></span><span class="count"><button data-act="ppm" data-n="'+h(p.n)+'" data-d="-1" aria-label="Ate one '+h(p.n)+'">−</button><span>'+p.q+'</span><button data-act="ppm" data-n="'+h(p.n)+'" data-d="1" aria-label="Added one '+h(p.n)+'">+</button></span></li>'}).join('')||'<li class="row muted">None right now.</li>')+'</ul>'+
 '<form class="inline" data-form="prep" style="margin-top:10px"><label class="grow">New prepped meal<input id="pp-n" required></label><label>Portions<input id="pp-q" type="number" min="1" value="4" style="width:80px"></label><label>Where<select id="pp-w">'+opts('Freezer',['Freezer','Fridge'])+'</select></label><button class="primary">Add</button></form></div>'};
 
@@ -483,7 +522,7 @@ var tnt=td?planLabel(td):(preppedTotal()?'Nothing planned. '+preppedTotal()+' pr
 var left=chores.filter(function(c){return !choreDone(c)&&c.f==='Daily'}).length,w0=wx&&wx[0];
 return '<div class="board'+(sb.lit?' lit':'')+(sb.dark?' dk':'')+'" data-tv="'+ui.tv+'" data-tod="'+sb.tod+'" style="background:'+sb.bg+'">'+sb.deco+'<div class="hd"><b>'+greet+', Christina and Danny'+sb.orn+'</b><span class="rt">'+(sb.s.note?'<span class="note">'+h(sb.s.note)+'</span>':'')+(tn?'<span class="alert">'+tn.big+'</span>':'')+tvNotePill()+(w0?'<span class="wxh">'+wxIcon(w0.c)+w0.hi+'° / '+w0.lo+'°</span>':'')+'<span id="tvClock">'+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span></span></div>'+
 '<div class="photo" id="tvphoto" style="background:linear-gradient(135deg,#7FA9F5,#2A4A9E)">'+(ui.photo?photoHTML(ui.photo,ui.photoFit,'on'):(photos.length?'':'<div class="empty">Add photos to your Drive folder and they show up here.</div>'))+'</div>'+
-'<div class="stack"><div class="panel"><h5>Dinner tonight</h5><div class="big">'+h(tnt)+'</div>'+(td&&planNote(td)?'<div class="ln">'+h(planNote(td))+'</div>':'')+(lunch[iso(today)]&&hr<15?'<div class="ln">Lunch: '+h(planLabel(lunch[iso(today)]))+'</div>':'')+'</div><div class="panel"><h5>Coming up</h5><ul>'+(ev.map(function(o){var e=o.e;return '<li><b>'+h(fmtD(o.t))+(e.tm?'<br>'+h(fmtT(e.tm)):'')+'</b><span>'+h(e.n)+'<small>'+h(evMeta(e))+'</small></span></li>'}).join('')||'<li>Nothing scheduled</li>')+'</ul></div></div>'+
+'<div class="stack"><div class="panel"><h5>Dinner tonight</h5><div class="big">'+h(tnt)+'</div>'+(td&&planNote(td)?'<div class="ln">'+h(planNote(td))+'</div>':'')+(breakfast[iso(today)]&&hr<10?'<div class="ln">Breakfast: '+h(planLabel(breakfast[iso(today)]))+'</div>':'')+(lunch[iso(today)]&&hr<15?'<div class="ln">Lunch: '+h(planLabel(lunch[iso(today)]))+'</div>':'')+'</div><div class="panel"><h5>Coming up</h5><ul>'+(ev.map(function(o){var e=o.e;return '<li><b>'+h(fmtD(o.t))+(e.tm?'<br>'+h(fmtT(e.tm)):'')+'</b><span>'+h(e.n)+'<small>'+h(evMeta(e))+'</small></span></li>'}).join('')||'<li>Nothing scheduled</li>')+'</ul></div></div>'+
 '<div class="bt"><div class="panel"><h5>Meals this week</h5><div class="wk">'+[0,1,2,3,4,5,6].map(function(i){return '<div'+(i===today.getDay()?' class="now"':'')+'><b>'+dnames[i]+'</b>'+h(planLabel(plan[iso(addDays(wk,i))]).replace('Prepped: ','').replace('Not planned','–'))+(lunch[iso(addDays(wk,i))]?'<span class="ln">Lunch: '+h(planLabel(lunch[iso(addDays(wk,i))]).replace('Prepped: ',''))+'</span>':'')+'</div>'}).join('')+'</div></div><div class="panel"><h5>At a glance</h5><div>'+preppedTotal()+' prepped meals</div><div>'+left+(left===1?' daily chore left':' daily chores left')+'</div></div></div></div>'}
 views.tvfull=function(){return '<div class="tvbox tvfull" id="tvbox">'+tvHTML()+'</div>'};
 views.tv=function(){
@@ -566,16 +605,23 @@ pundo:function(){var u=ui.undo;if(!u||findM(u.m.n))return;master.splice(Math.min
 have:function(d){setCount(d.n,(pantry[d.n]||0)>0?0:2)},
 stat:function(d){setCount(d.n,parseInt(d.v,10))},
 rmissing:function(d){var r=recById(d.id),c=0;missing(r).forEach(function(m){if(m.need>0){addList(m.n,m.need);c++}});toast('Added '+c+(c===1?' item':' items')+' to the grocery list')},
-cooked:function(d){var r=recById(d.id),sh=[];if(!r)return;if(tonight()==='r:'+r.id&&!dinnerDone())markDinnerDone();missing(r).forEach(function(m){if(m.need>0)sh.push(m.n);if(!m.st)bumpCount(m.n,-m.q)});r.last=today.getTime();op({t:'set',tab:'Recipes',key:r.id,col:'lastCooked',value:iso(today)});if(house&&/dinner/i.test(house.n))bumpGoal(house);toast(sh.length?'Marked cooked. You were short on '+sh.join(', '):'Marked cooked. Pantry updated')},
+cooked:function(d){var r=recById(d.id),sh=[];if(!r)return;var tp=pv(tonight());if(tp.base==='r:'+r.id&&!tp.st&&!dinnerDone()){setStage(iso(today),'d','eaten');toast('Marked cooked and eaten. Pantry updated');return}missing(r).forEach(function(m){if(m.need>0)sh.push(m.n);if(!m.st)bumpCount(m.n,-m.q)});r.last=today.getTime();op({t:'set',tab:'Recipes',key:r.id,col:'lastCooked',value:iso(today)});if(house&&/dinner/i.test(house.n))bumpGoal(house);toast(sh.length?'Marked cooked. You were short on '+sh.join(', '):'Marked cooked. Pantry updated')},
 ppm:function(d){var p=prepped.filter(function(x){return x.n===d.n})[0];if(!p)return;var dd=parseInt(d.d,10);p.q=Math.max(0,p.q+dd);if(!p.q){prepped=prepped.filter(function(x){return x!==p});op({t:'del',tab:'Prepped',key:p.n})}else op({t:'bump',tab:'Prepped',key:p.n,col:'portions',delta:dd,min:0})},
 chore:function(d){var c=byId(chores,d.id);if(!c)return;c.doneOn=choreDone(c)?'':iso(today);op({t:'set',tab:'Chores',key:c.id,col:'doneOn',value:c.doneOn})},
 rmchore:function(d){chores=chores.filter(function(x){return String(x.id)!==String(d.id)});op({t:'del',tab:'Chores',key:d.id})},
 hp:function(){bumpGoal(house)},
-dpick:function(d){ui.dpick=ui.dpick===d.k?null:d.k},
-dset:function(d){var s=d.k.split('|');setSlot(s[0],s[1],d.v);ui.dpick=null},
+redit:function(d){ui.redit=d.id||null;ui.rdel=null},
+rdelask:function(d){ui.rdel=d.id},
+rdel:function(d){var r=recById(d.id);if(!r)return;recipes=recipes.filter(function(x){return x!==r});op({t:'del',tab:'Recipes',key:r.id});ui.redit=null;ui.rdel=null;
+  MEALS.forEach(function(x){var src=mealMap(x[0]);Object.keys(src).forEach(function(k){var p=pv(src[k]);if(p.base==='r:'+r.id&&k>=iso(today)){p.base='t:'+r.n;setSlot(k,x[0],mkv(p))}})});toast(r.n+' deleted')},
+dpick:function(d){ui.dpick=ui.dpick===d.k?null:d.k;ui.cook=null},
+dset:function(d){var s=d.k.split('|'),old=pv(slotGet(s[0],s[1]));if(old.st==='eaten'&&s[1]==='d')setStage(s[0],s[1],'');var p=d.v?pv(d.v):{base:''};if(p.base&&old.w)p.w=old.w;setSlot(s[0],s[1],mkv(p));ui.dpick=null;ui.cook=null},
 wk:function(d){ui.wkOff=parseInt(d.w,10)||0;ui.dpick=null},
-ate:function(){var v=tonight(),p=pv(v);if(!atHome(v)||dinnerDone())return;if(p.k==='r'&&recById(p.n)){A.cooked({id:p.n});return}markDinnerDone();if(p.k==='p')A.ppm({n:p.n,d:'-1'});var g=house&&/dinner/i.test(house.n);if(g)bumpGoal(house);
-  if(p.k==='t'&&!isRecipeName(p.n))toastAct((g?'Counted. ':'')+'Save '+p.n+' as a recipe?','Save','torecipe',p.n);else toast(g?'Counted toward '+house.n:'Marked as eaten')},
+dst:function(d){var s=d.k.split('|');if(d.s==='cooked'){ui.cook=ui.cook===d.k?null:d.k;return}ui.cook=null;var p=setStage(s[0],s[1],d.s);if(!p)return;
+  if(d.s==='eaten'&&p.k==='t'&&!isRecipeName(p.n))toastAct('Eaten. Save '+p.n+' as a recipe?','Save','torecipe',p.n);else if(d.s==='eaten')toast(s[1]==='d'&&isDinnerGoal()?'Counted toward '+house.n:'Marked eaten');else toast('Back to planned')},
+dwho:function(d){var s=d.k.split('|'),p=pv(slotGet(s[0],s[1]));if(!p.base)return;p.w=d.w;setSlot(s[0],s[1],mkv(p))},
+dmove:function(d){var s=d.k.split('|'),v=slotGet(s[0],s[1]),w=slotGet(d.to,s[1]);setSlot(d.to,s[1],v);setSlot(s[0],s[1],w);ui.dpick=null;ui.cook=null;var t=pDate(d.to);if(t>=addDays(weekStart(),7*((ui.wkOff||0)+1)))ui.wkOff=(ui.wkOff||0)+1;toast(planLabel(v)+' moved to '+dnames[new Date(t).getDay()]+(w?'. Swapped with '+planLabel(w):''))},
+wkshop:function(){var n=weekShop(addDays(weekStart(),7*(ui.wkOff||0)));toast(n?'Added '+n+(n===1?' item':' items')+' to the grocery list':'Nothing missing for this week\'s recipes')},
 torecipe:function(d){ui.rcName=d.n;ui.tab='recipes';$('#toast').style.display='none';setTimeout(function(){var e=$('#rc-i');if(e){e.scrollIntoView({block:'center'});e.focus()}},60)},
 gp:function(d){bumpGoal(byId(goals,d.id))},
 rmgoal:function(d){goals=goals.filter(function(x){return String(x.id)!==String(d.id)});op({t:'del',tab:'Goals',key:d.id})},
@@ -603,8 +649,11 @@ additem:function(){var n=$('#gi-n').value;if(!n.trim())return;addList(n,$('#gi-q
 newitem:function(){var n=$('#ni-n').value;if(!n.trim())return;if(findM(n)){toast(cap(n)+' is already on the list');return}ensure(n,$('#ni-c').value,$('#ni-s').value);toast(cap(n)+' added to the pantry list')},
 bulk:function(){var c=$('#bulk-c').value,k=0;lines($('#bulk-t').value).forEach(function(x){var n=ensure(x[0],c);bumpCount(n,x[1]);k++});toast('Added '+k+' items to the pantry')},
 recipe:function(){var ing=lines($('#rc-i').value).map(function(x){return [ensure(x[0]),x[1]]});var r={id:nid(),n:cap($('#rc-n').value),note:$('#rc-d').value||'',ing:ing,last:null};recipes.push(r);op({t:'upsert',tab:'Recipes',row:{id:r.id,name:r.n,note:r.note,lastCooked:'',ingredients:ing.map(function(x){return x[0]+': '+x[1]}).join('; ')}});ui.rcName='';
-  var moved=0,t0=iso(today);[['d',plan],['l',lunch]].forEach(function(x){Object.keys(x[1]).forEach(function(k){var p=pv(x[1][k]);if(k>=t0&&p.k==='t'&&p.n.toLowerCase()===r.n.toLowerCase()){setSlot(k,x[0],'r:'+r.id);moved++}})});toast(moved?'Recipe saved and linked to your plan':'Recipe saved')},
-dtype:function(){var f=document.querySelector('[data-form="dtype"]'),n=cap($('#dt-n').value||''),o=($('#dt-o').value||'').trim();if(!f||!n)return;var s=f.dataset.k.split('|');setSlot(s[0],s[1],'t:'+n+(o?'\n'+o:''));ui.dpick=null;toast(n+' added')},
+  var moved=0,t0=iso(today);MEALS.forEach(function(x){var src=mealMap(x[0]);Object.keys(src).forEach(function(k){var p=pv(src[k]);if(k>=t0&&p.k==='t'&&p.n.toLowerCase()===r.n.toLowerCase()){p.base='r:'+r.id;setSlot(k,x[0],mkv(p));moved++}})});toast(moved?'Recipe saved and linked to your plan':'Recipe saved')},
+redit:function(){var f=document.querySelector('[data-form="redit"]'),r=f&&recById(f.dataset.id);if(!r)return;r.n=cap($('#re-n').value);r.note=$('#re-d').value||'';r.ing=lines($('#re-i').value).map(function(x){return [ensure(x[0]),x[1]]});
+  op({t:'upsert',tab:'Recipes',row:{id:r.id,name:r.n,note:r.note,lastCooked:r.last==null?'':iso(r.last),ingredients:r.ing.map(function(x){return x[0]+': '+x[1]}).join('; ')}});ui.redit=null;toast('Recipe updated')},
+dtype:function(){var f=document.querySelector('[data-form="dtype"]'),n=cap($('#dt-n').value||''),o=($('#dt-o').value||'').trim();if(!f||!n)return;var s=f.dataset.k.split('|'),old=pv(slotGet(s[0],s[1])),p={base:'t:'+n,note:o,w:old.w};if(old.base===p.base){p=old;p.note=o}setSlot(s[0],s[1],mkv(p));ui.dpick=null;toast(n+' added')},
+dcook:function(){var f=document.querySelector('[data-form="dcook"]');if(!f)return;var s=f.dataset.k.split('|'),made=Math.max(0,parseInt($('#dc-m').value,10)||0),fr=Math.max(0,parseInt($('#dc-f').value,10)||0);var p=setStage(s[0],s[1],'cooked',made,fr);ui.cook=null;if(p)toast(fr?fr+' portions added to prepped meals':'Marked cooked')},
 prep:function(){var n=cap($('#pp-n').value),q=parseInt($('#pp-q').value,10)||1,p=prepped.filter(function(x){return x.n.toLowerCase()===n.toLowerCase()})[0];if(p){p.q+=q;op({t:'bump',tab:'Prepped',key:p.n,col:'portions',delta:q,min:0})}else{prepped.push({n:n,q:q,where:$('#pp-w').value});op({t:'upsert',tab:'Prepped',row:{name:n,portions:q,where:$('#pp-w').value}})}toast('Prepped meal added')},
 goal:function(){var g={id:nid(),w:$('#g-w').value,n:cap($('#g-n').value),t:parseInt($('#g-t').value,10)||1,p:0,per:$('#g-p').value};if(g.w==='House'){if(house)op({t:'del',tab:'Goals',key:house.id});house=g}else goals.push(g);op({t:'upsert',tab:'Goals',row:goalRow(g)})},
 chore:function(){var c={id:nid(),n:cap($('#c-n').value),f:$('#c-f').value,doneOn:''};chores.push(c);op({t:'upsert',tab:'Chores',row:{id:c.id,name:c.n,frequency:c.f,doneOn:''}})},
