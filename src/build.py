@@ -7,6 +7,7 @@ season = (root / 'src/season.js').read_text()
 receipt = (root / 'src/receipt.js').read_text()
 barcode = (root / 'src/barcode.js').read_text()
 photos = (root / 'src/photos.js').read_text()
+freezer = (root / 'src/freezer.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -47,11 +48,11 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n/* TV rotation and clock */")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
-rep("Staples you buy in bulk just track Have, Low or Out.</p>'+",
-    "Staples you buy in bulk just track Have, Low or Out.</p>'+"
-    "'<div class=\"card bccard\"><button class=\"primary bcbtn\" data-act=\"bcopen\">📷 Scan a barcode</button><p class=\"muted\">Point the camera at anything you bought or used up. It remembers each product after the first time.</p></div>'+")
+rep("Staples you buy in bulk just track Have, Low or Out.</p>",
+    "Staples you buy in bulk just track Have, Low or Out.</p>"
+    "<div class=\"card bccard\"><button class=\"primary bcbtn\" data-act=\"bcopen\">📷 Scan a barcode</button><p class=\"muted\">Point the camera at anything you bought or used up. It remembers each product after the first time.</p></div>")
 rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
     ".filebtn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:99px;padding:10px 18px;min-height:44px}"
