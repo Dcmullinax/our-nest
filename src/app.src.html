@@ -571,10 +571,31 @@ needRender=false;
 $('#todayLabel').textContent=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 $('#tabs').innerHTML=tabs.map(function(t){return '<button data-act="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
 var open=[].map.call(document.querySelectorAll('#view details[open] > summary'),function(s){return s.textContent});
-$('#view').innerHTML=views[ui.tab]();
+morph($('#view'),views[ui.tab]());
 [].forEach.call(document.querySelectorAll('#view details > summary'),function(s){if(open.indexOf(s.textContent)>-1)s.parentNode.open=true});
 $('#ml').innerHTML=master.map(function(m){return '<option value="'+h(m.n)+'">'}).join('')}
 function go(t){ui.tab=t;render();window.scrollTo(0,0)}
+/* Update the screen in place: only what changed is touched, so taps, scroll position and typing are not disturbed
+   (replacing the whole screen made it jump and flicker on phones, and could swallow a tap). */
+function morph(el,html){var t=document.createElement(el.tagName);t.innerHTML=html;morphKids(el,t)}
+function morphKids(a,b){var i=0,bn=b.firstChild;
+  while(bn){var next=bn.nextSibling,an=a.childNodes[i];
+    if(!an)a.appendChild(bn);
+    else if(an.nodeType!==bn.nodeType||an.nodeName!==bn.nodeName||(an.nodeType===1&&(an.id||'')!==(bn.id||'')))a.replaceChild(bn,an);
+    else morphNode(an,bn);
+    i++;bn=next}
+  while(a.childNodes.length>i)a.removeChild(a.lastChild)}
+function morphNode(a,b){
+  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+  var tag=a.nodeName,keepOpen=tag==='DETAILS'&&a.open,j,at;
+  for(j=a.attributes.length-1;j>=0;j--){at=a.attributes[j].name;if(!b.hasAttribute(at))a.removeAttribute(at)}
+  for(j=0;j<b.attributes.length;j++){at=b.attributes[j];if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value)}
+  if(keepOpen)a.open=true;
+  var mine=a===document.activeElement;
+  if(tag==='INPUT'){if(a.type==='checkbox'||a.type==='radio')a.checked=b.hasAttribute('checked');else if(a.type!=='file'&&!mine){var v=b.getAttribute('value')||'';if(a.value!==v)a.value=v}return}
+  if(tag==='TEXTAREA'){if(!mine&&a.value!==b.value)a.value=b.value;return}
+  morphKids(a,b);
+  if(tag==='SELECT'&&!mine){var o=b.querySelector('option[selected]');a.value=o?o.value:(a.options[0]?a.options[0].value:'')}}
 function byId(a,id){return a.filter(function(x){return String(x.id)===String(id)})[0]}
 
 /* ---------- actions ---------- */
