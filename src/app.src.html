@@ -136,8 +136,10 @@ nav.tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--a
 .board .wk div{font-size:.85em;min-width:0;padding:.3cqw .5cqw;border-radius:.7cqw}
 .board .wk div b{display:block;font:600 .9em var(--f-body);color:var(--t-acc)}
 .board .wk div.now{background:var(--t-now)}
-.board .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s}
-.board .photo img.on{opacity:1}
+.board .photo .pf{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.2s}
+.board .photo .pf.on{opacity:1}
+.board .photo .pf .bg{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(2.2cqw) brightness(.75) saturate(1.1)}
+.board .photo .pf .fg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .board .photo .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:2cqw;color:#fff;font-size:.9em}
 body.tvmode{padding:0;overflow:hidden;background:#0B1A36}
 body.tvmode .top,body.tvmode nav.tabs,body.tvmode #toast{display:none!important}
@@ -361,7 +363,7 @@ var greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
 var tnt=td?planLabel(td):(preppedTotal()?'Nothing planned. '+preppedTotal()+' prepped meals on hand.':'No dinner planned');
 var left=chores.filter(function(c){return !choreDone(c)&&c.f==='Daily'}).length,w0=wx&&wx[0];
 return '<div class="board" data-tv="'+ui.tv+'"><div class="hd"><b>'+greet+', Christina and Danny</b><span class="rt">'+(tn?'<span class="alert">'+tn.big+'</span>':'')+(w0?'<span class="wxh">'+wxIcon(w0.c)+w0.hi+'° / '+w0.lo+'°</span>':'')+'<span id="tvClock">'+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span></span></div>'+
-'<div class="photo" id="tvphoto" style="background:linear-gradient(135deg,#1D5FD6,#0A2A5E)">'+(ui.photo?'<img class="on" alt="" src="'+ui.photo+'">':(photos.length?'':'<div class="empty">Add photos to your Drive folder and they show up here.</div>'))+'</div>'+
+'<div class="photo" id="tvphoto" style="background:linear-gradient(135deg,#1D5FD6,#0A2A5E)">'+(ui.photo?photoHTML(ui.photo,ui.photoFit,'on'):(photos.length?'':'<div class="empty">Add photos to your Drive folder and they show up here.</div>'))+'</div>'+
 '<div class="stack"><div class="panel"><h5>Dinner tonight</h5><div class="big">'+h(tnt)+'</div></div><div class="panel"><h5>Coming up</h5><ul>'+(ev.map(function(o){var e=o.e;return '<li><b>'+h(fmtD(o.t))+(e.tm?'<br>'+h(fmtT(e.tm)):'')+'</b><span>'+h(e.n)+'<small>'+h(evMeta(e))+'</small></span></li>'}).join('')||'<li>Nothing scheduled</li>')+'</ul></div></div>'+
 '<div class="bt"><div class="panel"><h5>Dinners this week</h5><div class="wk">'+[0,1,2,3,4,5,6].map(function(i){return '<div'+(i===today.getDay()?' class="now"':'')+'><b>'+dnames[i]+'</b>'+h(planLabel(plan[iso(addDays(wk,i))]).replace('Prepped: ','').replace('Not planned','–'))+'</div>'}).join('')+'</div></div><div class="panel"><h5>At a glance</h5><div>'+preppedTotal()+' prepped meals</div><div>'+left+(left===1?' daily chore left':' daily chores left')+'</div></div></div></div>'}
 views.tvfull=function(){return '<div class="tvbox tvfull" id="tvbox">'+tvHTML()+'</div>'};
@@ -452,7 +454,11 @@ document.addEventListener('focusout',function(){if(needRender)setTimeout(functio
 
 /* TV rotation and clock */
 function nextPhoto(){if(!online||!photos.length||!$('#tvbox'))return;photoIx=(photoIx+1)%photoOrder.length;var id=photoOrder[photoIx];
-  google.script.run.withSuccessHandler(function(src){ui.photo=src;var box=$('#tvphoto');if(!box)return;var im=new Image();im.alt='';im.onload=function(){var old=box.querySelectorAll('img');box.querySelectorAll('.empty').forEach(function(e){e.remove()});box.appendChild(im);setTimeout(function(){im.className='on'},30);setTimeout(function(){old.forEach(function(o){o.remove()})},1500)};im.src=src}).withFailureHandler(function(){}).getPhoto(id)}
+  google.script.run.withSuccessHandler(function(src){var box=$('#tvphoto');if(!box)return;var im=new Image();im.onload=function(){var fit=photoFit(im.naturalWidth,im.naturalHeight,box.clientWidth,box.clientHeight);ui.photo=src;ui.photoFit=fit;var old=box.querySelectorAll('.pf');box.querySelectorAll('.empty').forEach(function(e){e.remove()});var t=document.createElement('div');t.innerHTML=photoHTML(src,fit,'');var pf=t.firstChild;box.appendChild(pf);setTimeout(function(){pf.classList.add('on')},30);setTimeout(function(){old.forEach(function(o){o.remove()})},1500)};im.src=src}).withFailureHandler(function(){}).getPhoto(id)}
+/* Fit a photo into the TV panel: fill it when the shapes are close, crop at most ~25% (from the bottom first, so heads stay in), and fill any gap with a blurred copy. */
+function photoFit(w,h,W,H){if(!w||!h||!W||!H)return '';var cover=Math.max(W/w,H/h),contain=Math.min(W/w,H/h),s=Math.min(cover,contain/0.75),sw=s*w/W*100,sh=s*h/H*100;
+  var left=(100-sw)/2,top=sh>100?-(sh-100)*0.08:(100-sh)/2;return 'width:'+sw.toFixed(2)+'%;height:'+sh.toFixed(2)+'%;left:'+left.toFixed(2)+'%;top:'+top.toFixed(2)+'%'}
+function photoHTML(src,fit,cls){return '<div class="pf'+(cls?' '+cls:'')+'"><img class="bg" alt="" src="'+src+'"><img class="fg" alt="" src="'+src+'"'+(fit?' style="inset:auto;'+fit+'"':'')+'></div>'}
 setInterval(nextPhoto,30000);
 setInterval(function(){var box=$('#tvbox');if(!box)return;var c=$('#tvClock'),n=new Date();if(c)c.textContent=n.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})},6000);
 
