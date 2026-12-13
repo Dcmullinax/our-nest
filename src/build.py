@@ -6,6 +6,7 @@ data = (root / 'src/data-view.js').read_text()
 season = (root / 'src/season.js').read_text()
 receipt = (root / 'src/receipt.js').read_text()
 photos = (root / 'src/photos.js').read_text()
+freezer = (root / 'src/freezer.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -46,7 +47,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + photos + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + photos + "\n" + freezer + "\n/* TV rotation and clock */")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
