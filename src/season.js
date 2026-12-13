@@ -42,15 +42,15 @@ function seasonOf(d){
   return s}
 
 /* Backgrounds: [light top, light bottom, evening top, evening bottom, night top, night bottom]. Blue stays the heart. */
-var PAL={base:['#D6E5FF','#9DBDF5','#4467BE','#22336F','#1C2A5A','#0D1533'],
- dec:['#DCE8FF','#A3C0F5','#3F62BC','#1B2A64','#1A2759','#0B1230'],
- jan:['#F0F5FF','#BCD1F5','#4A6CB8','#23366E','#1E2C5C','#0E1534'],
- feb:['#FFE4EE','#B7CBF7','#5866B8','#272F6E','#2A2A5E','#11122F'],
- val:['#FFD2E1','#C5C8F4','#7262B6','#2E2A6C','#3A2860','#160F30'],
- mar:['#E4F4F0','#A9C6F2','#3F6AB4','#1E3568','#1B2C58','#0C1630'],
- pat:['#D8F1E0','#A6C7EE','#2F6AA6','#163A60','#183257','#0A1A2E'],
- apr:['#FFEFF3','#A9CBF5','#4C6FC0','#233A72','#1E2C5C','#0E1534'],
- easter:['#FFF1DC','#C9D7FA','#6070C0','#2A3474','#262D60','#101433']};
+var PAL={base:['#CFE0FF','#7FA6F0','#3657C4','#1A2470','#16205A','#070B26'],
+ dec:['#C9DCFF','#6E98EE','#2F4FC0','#121C5E','#121A52','#050820'],
+ jan:['#E6F3FF','#86B3EC','#4C78C9','#1B2F6E','#16264F','#060D22'],
+ feb:['#FFCFE0','#9DB4F5','#7A5AC4','#2B2070','#3A2266','#120A2E'],
+ val:['#FFB8D0','#B9AEF2','#A04E9E','#35206E','#4E1E5E','#170A2C'],
+ mar:['#D2F2E6','#8DB4EE','#2E6BB0','#123A5E','#123052','#06142A'],
+ pat:['#BEEBCB','#86B2EA','#1F7A8C','#123E66','#0F3A48','#061A26'],
+ apr:['#FFDCE6','#8DB8F2','#5A64C8','#24307A','#1E2A66','#0A1030'],
+ easter:['#FFE7C2','#B5C6FA','#7068C8','#2C2E7A','#2A2A6A','#0E0F33']};
 var ORN={tree:'<svg viewBox="0 0 24 24"><path d="M12 2l6 8h-3l5 7H4l5-7H6z" fill="#3F8F6B"/><rect x="10.5" y="17" width="3" height="4" fill="#8A6040"/><circle cx="12" cy="3" r="1.6" fill="#F2C94C"/></svg>',
  star:'<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#F2C94C"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3.2 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.7 0 6 3.7 4.5 7.2C19.5 16.4 12 21 12 21z" fill="#F07FA6"/></svg>',
@@ -70,16 +70,21 @@ function lightsHTML(){var sw=5,per=7,pal=[['#FFF4D6','rgba(255,236,190,.55)'],['
   return out}
 var DECO={
  lights:lightsHTML,
- snow:function(){return parts('p fall snow',34,{dur:[14,24],sz:[.25,.7],fill:1,col:['#fff']})},
+ snow:function(){return parts('p fall snow',40,{dur:[14,24],sz:[.35,.9],fill:1,col:['#fff']})},
  confetti:function(){return parts('p fall conf',36,{dur:[9,16],sz:[.45,.7],h:1.6,fill:1,col:['#FFFFFF','#F2C94C','#9FC1FF','#C9D8FF','#E8D9A8']})},
  hearts:function(){return parts('p rise svg',16,{dur:[16,26],sz:[1,2],col:['#F07FA6','#F59AB8','#6F9BF0','#FFFFFF'],svg:HEART})},
  hearts2:function(){return parts('p rise svg',12,{dur:[18,28],sz:[1.2,2.2],col:['#F07FA6','#FFFFFF','#FFC2D6'],svg:HEART,sh:19})},
  clovers:function(){return parts('p fall spin svg',18,{dur:[14,22],sz:[1,1.8],col:['#3FA66B','#7ACC8E','#2F8F5A'],svg:CLOVER})},
- petals:function(){return parts('p fall spin petal',24,{dur:[13,21],sz:[.6,1],h:.65,fill:1,col:['#F4A7C0','#FFFFFF','#F8C1D3']})},
+ petals:function(){return parts('p fall spin petal',30,{dur:[13,21],sz:[.6,1],h:.65,fill:1,col:['#F4A7C0','#FFFFFF','#F8C1D3']})},
  drizzle:function(){return parts('p fall rain',28,{dur:[1.6,2.6],sz:[.12,.14],h:12})},
  balloons:function(){return parts('p rise balloon',8,{dur:[20,30],sz:[1.8,2.4],h:1.2,fill:1,col:['#7FA9F5','#FFFFFF','#F59AB8','#BFD4FF']})}};
 function seasonBoard(){
   var d=sDate(),s=seasonOf(d),tod=sTod(),p=PAL[s.pal]||PAL.base,dark=tod==='evening'||tod==='night',seen={},deco='';
-  var bg=tod==='morning'?'linear-gradient(160deg,#FFF3E0 0%,'+p[0]+' 38%,'+p[1]+' 100%)':tod==='afternoon'?'linear-gradient(160deg,'+p[0]+','+p[1]+')':tod==='evening'?'linear-gradient(160deg,'+p[2]+','+p[3]+')':'linear-gradient(160deg,'+p[4]+','+p[5]+')';
+  var lin=function(x,y){return 'linear-gradient(160deg,'+x+','+y+')'};
+  /* a glow for each time of day: morning sun, afternoon light, sunset, moon */
+  var bg=tod==='morning'?'radial-gradient(70% 90% at 8% 0%,rgba(255,206,140,.75),rgba(255,206,140,0) 70%),'+lin(p[0],p[1]):
+    tod==='afternoon'?'radial-gradient(60% 80% at 90% 0%,rgba(255,255,255,.6),rgba(255,255,255,0) 70%),'+lin(p[0],p[1]):
+    tod==='evening'?'radial-gradient(80% 70% at 10% 105%,rgba(255,150,110,.55),rgba(255,150,110,0) 70%),'+lin(p[2],p[3]):
+    'radial-gradient(45% 60% at 88% 0%,rgba(190,210,255,.28),rgba(190,210,255,0) 70%),'+lin(p[4],p[5]);
   s.deco.forEach(function(k){if(DECO[k])deco+=(seen[k]?'':DECO[k]());seen[k]=1});
   return {s:s,tod:tod,dark:dark,lit:s.deco.indexOf('lights')>-1,bg:bg,deco:deco?'<div class="deco" aria-hidden="true">'+deco+'</div>':'',orn:ORN[s.orn]?'<span class="orn" aria-hidden="true">'+ORN[s.orn]+'</span>':''}}
