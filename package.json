@@ -1,1 +1,1 @@
-{ "name": "our-nest", "private": true, "version": "1.0.0", "engines": { "node": "22.x" } }
+{"name":"our-nest","private":true,"version":"1.0.0","engines":{"node":"22.x"},"dependencies":{"@anthropic-ai/sdk":"^1.20.0"}}

@@ -4,6 +4,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 html = (root / 'src/app.src.html').read_text()
 data = (root / 'src/data-view.js').read_text()
 season = (root / 'src/season.js').read_text()
+receipt = (root / 'src/receipt.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -44,7 +45,17 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n/* TV rotation and clock */")
+rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
+rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
+    "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
+    ".filebtn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:99px;padding:10px 18px;min-height:44px}"
+    ".filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}.filebtn.off{opacity:.55;pointer-events:none}"
+    ".rcrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0}.rcrow .chk{padding-top:8px}.rcrow .count{padding-top:0}"
+    ".rchead{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.rchead label{display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)}.rchead .full{grid-column:1/-1}.rchead input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink);font:500 16px var(--f-body);width:100%;box-sizing:border-box}"
+    ".rcrow .name{min-width:0}.rcrow .rcname{width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px;background:var(--surface);font-weight:600}"
+    ".rcrow .name small{display:block;margin-top:3px}.rcrow select{min-height:36px;border-radius:99px;padding:4px 10px;border:1px solid var(--line);background:var(--surface)}"
+    ".rcrow.done .rcname{text-decoration:line-through;opacity:.6}.rcard .chips{align-items:center}\n</style>")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
 (root / 'lib/page.js').write_text(out)
