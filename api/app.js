@@ -4,10 +4,11 @@ const { APP_HTML } = require('../lib/page');
 
 module.exports = async (req, res) => {
   S.noStore(res);
-  if (!S.signedIn(req)) { res.writeHead(302, { Location: '/login' }); return res.end(); }
-  S.setSession(res); // renew the 400-day sign-in on every visit
+  const me = S.signedIn(req);
+  if (!me) { res.writeHead(302, { Location: '/login' }); return res.end(); }
+  S.setSession(res, me.who); // renew the 400-day sign-in on every visit
   let state;
-  try { state = await S.fullState(); } catch (e) { console.error(e); state = { error: 'Could not reach the database' }; }
+  try { state = await S.fullState(null, me.who); } catch (e) { console.error(e); state = { error: 'Could not reach the database' }; }
   const view = String(req.query.view || '').replace(/[^a-z]/g, '');
   const html = APP_HTML
     .replace('__BOOT__', () => JSON.stringify(state).replace(/</g, '\\u003c'))

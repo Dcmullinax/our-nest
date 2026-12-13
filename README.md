@@ -5,12 +5,14 @@ Home app for Christina and Danny: groceries, pantry, recipes, dinners, chores, d
 - Hosting: Vercel (plain Node functions in `api/`, static icons in `public/`).
 - Database: Supabase, schema `nest` (not exposed to the API). Row-level security is on with no policies;
   the site reads and writes only through two database functions that require a secret server token.
-- Sign-in: one shared house password (`APP_PASSWORD`). A signed cookie keeps each phone signed in.
+- Sign-in: Danny uses the house password (`APP_PASSWORD`), Christina her own (`CHRISTINA_PASSWORD`). The password says who you are.
+  A signed cookie keeps each phone signed in. Old shared sign-ins still work and are asked once who is using the phone.
+- Notes: a `Messages` tab, changed only through `/api/rpc` sendMessage and seenMessages. Each person gets only their own notes; the TV only sees who has an unseen one.
 - TV: `/tv` on the Fire TV's Silk browser.
 - Photos: the Drive folder stays private. The server asks the owner's Apps Script for photos with a key.
 
 ## Settings (Vercel environment variables)
-SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, NEST_API_TOKEN, COOKIE_SECRET, APP_PASSWORD, PHOTO_SCRIPT_URL, PHOTO_SCRIPT_KEY.
+SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, NEST_API_TOKEN, COOKIE_SECRET, APP_PASSWORD, CHRISTINA_PASSWORD, PHOTO_SCRIPT_URL, PHOTO_SCRIPT_KEY.
 No secret is ever sent to the browser.
 
 ## Editing the page
