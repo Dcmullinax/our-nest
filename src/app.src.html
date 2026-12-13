@@ -192,6 +192,8 @@ form.inline label{font-weight:600;font-size:13px}
 nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:24px;border:0;box-shadow:0 6px 24px rgba(23,40,74,.16)}
 nav.tabs button{border-radius:18px;font:600 13px/1.2 var(--f-body);padding:12px 0}
 nav.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 0 6px;font-size:12.5px}nav.tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.subnav{margin:-4px 0 12px}
 #toast{bottom:110px}
 .notecard textarea{width:100%;min-height:64px;font:400 17px/1.4 var(--f-body);padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .notecard .chips{margin:0 0 10px}
@@ -269,7 +271,15 @@ var me='',notes=[],noteShown={},NAMES={danny:'Danny',christina:'Christina'},OTHE
 var photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},lunch={},breakfast={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
 var ui={tab:'today',noteText:'',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
 var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];
-var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['recipes','Recipes'],['dinners','Meals'],['chores','Chores'],['dates','Dates']];
+var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['dinners','Meals'],['chores','Chores']];
+/* Recipes live under Meals, Dates and backup under Today: the tab bar keeps five roomy tabs. */
+var TABPARENT={recipes:'dinners',dates:'today',data:'today'};
+var TABICON={today:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+groceries:'<path d="M3 5h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
+pantry:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16"/><path d="M8 7.5h2M8 16.5h2"/>',
+dinners:'<path d="M7 3v8a2 2 0 0 0 4 0V3"/><path d="M9 11v10"/><path d="M17 3c-2 2-2.5 5-2.5 8h2.5v10"/>',
+chores:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.8-5"/>'};
+function subnav(){return '<div class="chips subnav" role="group" aria-label="Meals sections">'+[['dinners','Plan'],['recipes','Recipes']].map(function(x){var on=ui.tab===x[0];return '<button class="chip'+(on?' on':'')+'" data-act="tab" data-t="'+x[0]+'" aria-pressed="'+on+'">'+x[1]+'</button>'}).join('')+'</div>'}
 
 function load(S){
   if(!S||S.error){toast('Could not read the Sheet'+(S&&S.error?': '+S.error:''));return}
@@ -483,7 +493,7 @@ function recEditHTML(r){var del=ui.rdel===r.id;return '<div class="card rec"><fo
   '<div class="acts" style="margin-top:10px"><button class="primary">Save</button><button type="button" data-act="redit" data-id="">Cancel</button>'+(del?'<button type="button" class="rmq" data-act="rdel" data-id="'+h(r.id)+'">Delete for good</button>':'<button type="button" data-act="rdelask" data-id="'+h(r.id)+'">Delete</button>')+'</div></form></div>'}
 views.recipes=function(){
 var old=recipes.filter(function(r){return r.last!=null&&(today.getTime()-r.last)/DAY>=28}).slice(0,2);
-return '<h2>Recipes</h2>'+
+return '<h2>Meals</h2>'+subnav()+
 (old.length?'<div class="banner"><strong>Haven\'t had these in a while</strong><div class="chips" style="margin-top:8px">'+old.map(function(r){return '<span class="tag">'+h(r.n)+' · '+ago(r.last)+'</span>'}).join('')+'</div></div>':'')+
 (recipes.length?'':'<p class="muted">No recipes yet. Add your first one below.</p>')+
 recipes.map(function(r){if(ui.redit===r.id)return recEditHTML(r);var ms=missing(r),short=ms.filter(function(m){return m.need>0}).length;
@@ -500,7 +510,7 @@ else b='<div class="banner warn"><strong>No dinner tonight.</strong> Nothing pla
 var days=[0,1,2,3,4,5,6].map(function(i){var t=addDays(wk,i),k=iso(t),open=ui.dpick&&ui.dpick.indexOf(k+'|')===0;
 return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotBtn(k,'b')+slotBtn(k,'l')+slotBtn(k,'d')+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
 var wkc='<div class="chips" style="margin-bottom:8px" role="group" aria-label="Which week">'+[[0,'This week'],[1,'Next week']].map(function(w){return '<button class="chip'+((ui.wkOff||0)===w[0]?' on':'')+'" data-act="wk" data-w="'+w[0]+'" aria-pressed="'+((ui.wkOff||0)===w[0])+'">'+w[1]+'</button>'}).join('')+'</div>';
-return '<h2>Meals</h2>'+b+'<div class="card"><h3>Plan the week</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it, move it, or mark it cooked and eaten. Type anything, like sandwiches.</p>'+days+'<div class="acts" style="margin-top:12px"><button data-act="wkshop">Shop for this week\'s recipes</button></div></div>'+
+return '<h2>Meals</h2>'+subnav()+b+'<div class="card"><h3>Plan the week</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it, move it, or mark it cooked and eaten. Type anything, like sandwiches.</p>'+days+'<div class="acts" style="margin-top:12px"><button data-act="wkshop">Shop for this week\'s recipes</button></div></div>'+
 '<div class="card"><h3>Prepped meals on hand</h3><ul class="rows">'+(prepped.map(function(p){return '<li class="row"><span class="name">'+h(p.n)+' <small>'+h(p.where)+'</small></span><span class="count"><button data-act="ppm" data-n="'+h(p.n)+'" data-d="-1" aria-label="Ate one '+h(p.n)+'">−</button><span>'+p.q+'</span><button data-act="ppm" data-n="'+h(p.n)+'" data-d="1" aria-label="Added one '+h(p.n)+'">+</button></span></li>'}).join('')||'<li class="row muted">None right now.</li>')+'</ul>'+
 '<form class="inline" data-form="prep" style="margin-top:10px"><label class="grow">New prepped meal<input id="pp-n" required></label><label>Portions<input id="pp-q" type="number" min="1" value="4" style="width:80px"></label><label>Where<select id="pp-w">'+opts('Freezer',['Freezer','Fridge'])+'</select></label><button class="primary">Add</button></form></div>'};
 
@@ -569,7 +579,7 @@ function tvNotePill(){var u=notes.filter(function(m){return !m.seen});if(!u.leng
 function render(){
 needRender=false;
 $('#todayLabel').textContent=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-$('#tabs').innerHTML=tabs.map(function(t){return '<button data-act="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
+var cur=TABPARENT[ui.tab]||ui.tab;morph($('#tabs'),tabs.map(function(t){return '<button data-act="tab" data-t="'+t[0]+'"'+(cur===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TABICON[t[0]]+'</svg><span>'+t[1]+'</span></button>'}).join(''));
 var open=[].map.call(document.querySelectorAll('#view details[open] > summary'),function(s){return s.textContent});
 morph($('#view'),views[ui.tab]());
 [].forEach.call(document.querySelectorAll('#view details > summary'),function(s){if(open.indexOf(s.textContent)>-1)s.parentNode.open=true});
