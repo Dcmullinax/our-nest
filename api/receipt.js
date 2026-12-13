@@ -96,7 +96,9 @@ module.exports = async (req, res) => {
     console.error(e);
     if (e instanceof Anthropic.AuthenticationError) return res.status(503).json({ error: 'The receipt reader key is not working. Check AI_GATEWAY_API_KEY in Vercel.' });
     if (e instanceof Anthropic.RateLimitError) return res.status(503).json({ error: 'The receipt reader is busy. Try again in a minute.' });
-    if (e instanceof Anthropic.APIError && (e.status === 402 || e.status === 403)) return res.status(503).json({ error: 'The receipt reader has used its monthly budget. Raise it in Vercel, AI Gateway, API Keys.' });
+    if (e instanceof Anthropic.APIError && e.type === 'customer_verification_required') return res.status(503).json({ error: 'The receipt reader needs a card on file in Vercel (AI Gateway) before it can be used.' });
+    if (e instanceof Anthropic.APIError && e.status === 402) return res.status(503).json({ error: 'The receipt reader has used its monthly budget. Raise it in Vercel, AI Gateway, API Keys.' });
+    if (e instanceof Anthropic.PermissionDeniedError) return res.status(503).json({ error: 'The receipt reader was turned away by Vercel AI Gateway. Check AI Gateway in Vercel.' });
     res.status(500).json({ error: 'Could not read that receipt. Try again.' });
   }
 };
