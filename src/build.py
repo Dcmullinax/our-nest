@@ -43,12 +43,22 @@ rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
 rep('<script>\n(function(){', SHIM + '<script>\n(function(){')
 rep('var BOOT=<?!= boot ?>, START_VIEW=<?!= view ?>;', 'var BOOT=__BOOT__, START_VIEW=__VIEW__, LAST={};')
 rep("/* ---------- state (filled from the Google Sheet) ---------- */", "/* ---------- state (filled from the database) ---------- */")
-rep("toast('Could not read the Sheet'+(S&&S.error?': '+S.error:''));return}", "toast('Could not load your data'+(S&&S.error?': '+S.error:'')+'. Pull down to try again.');return}\n  LAST=S;")
+rep("toast('Could not read the Sheet'+(S&&S.error?': '+S.error:''));return}", "toast('Could not load your data'+(S&&S.error?': '+S.error:'')+'. Pull down to try again.');return}\n  LAST=S;if(S.v){if(!window.NEST_V)window.NEST_V=S.v;else if(S.v!==window.NEST_V)newVersion()}")
 rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire TV, open the Silk browser and go to '+h(location.host)+'/tv (sign in once).")
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
 rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n/* TV rotation and clock */")
+UPDATER = """
+/* New version deployed: the TV reloads right away; a phone reloads the next time it goes to the background,
+   so nobody loses what they are typing. The TV also reloads itself once a night around 3 a.m. */
+function newVersion(){if(newVersion.k)return;newVersion.k=1;
+  if(document.body.classList.contains('tvmode')||document.visibilityState!=='visible'){location.reload();return}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')location.reload()})}
+var BOOTED=Date.now();
+setInterval(function(){if(document.body.classList.contains('tvmode')&&new Date().getHours()===3&&Date.now()-BOOTED>2*3600e3)location.reload()},10*60e3);
+"""
+rep("/* TV rotation and clock */", UPDATER + "/* TV rotation and clock */")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("Staples you buy in bulk just track Have, Low or Out. Tap an item\\'s name to change when it warns you it\\'s low, or move it.</p>",
     "Staples you buy in bulk just track Have, Low or Out. Tap an item\\'s name to change when it warns you it\\'s low, or move it.</p>"
