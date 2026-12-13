@@ -94,14 +94,17 @@ details>.body{padding:12px 14px;background:var(--surface);border:1px solid var(-
 .day b{font:600 13px var(--f-mono)}
 .day select{width:100%}
 .day{align-items:start}.day>b{padding-top:12px}
-.slots{display:grid;gap:6px}
+@media (max-width:480px){.day{grid-template-columns:1fr;gap:6px}.day>b{padding-top:2px}}
+.slots{display:grid;gap:6px}.addslots{gap:5px}.addslots .chip{min-height:38px;padding:6px 9px;font-size:13.5px;color:var(--accent);background:var(--surface)}.addslots .chip.on{background:var(--accent);color:var(--accent-ink)}
 .day .slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;text-align:left;width:100%;min-height:42px;padding:8px 14px;border-radius:16px;background:var(--surface)}
 .slot small{font:600 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;width:72px;flex:none}
 .slot span{flex:1;font-weight:600;min-width:0}
 .slot.empty span{color:var(--accent);font-weight:500}
 .slot em{width:100%;font-style:normal;color:var(--muted);font-size:13px;padding-left:82px}
 .day .slot.done span{color:var(--muted)}
-.pick details.fz{margin:12px 0 0}.pick details.fz>summary{padding:10px 14px;font-size:14px;box-shadow:none}.pick details.fz[open]>summary{margin-bottom:8px;border-radius:26px}
+.pick details.fz{margin:12px 0 0}
+.card details.flat{margin:10px 0 0}.card details.flat>summary,.card details.flat>.body{border:0;border-radius:0;padding-left:0;padding-right:0;box-shadow:none;background:none}.card details.flat>summary{border-top:1px solid var(--line);padding-top:12px}
+form.inline .oneoff{flex-direction:row;align-items:center;gap:8px;flex:1 0 100%;font:400 14px var(--f-body);color:var(--muted)}.pick details.fz>summary{padding:10px 14px;font-size:14px;box-shadow:none}.pick details.fz[open]>summary{margin-bottom:8px;border-radius:26px}
 .day .slot.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .pick{margin:2px 0 10px;padding:14px;border-radius:20px;background:var(--accent-soft)}
 .pick h5{margin:14px 0 6px;font:600 12px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -193,6 +196,8 @@ form.inline label{font-weight:600;font-size:13px}
 nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:24px;border:0;box-shadow:0 6px 24px rgba(23,40,74,.16)}
 nav.tabs button{border-radius:18px;font:600 13px/1.2 var(--f-body);padding:12px 0}
 nav.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 0 6px;font-size:12.5px}nav.tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.subnav{margin:-4px 0 12px}
 #toast{bottom:110px}
 .notecard textarea{width:100%;min-height:64px;font:400 17px/1.4 var(--f-body);padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .notecard .chips{margin:0 0 10px}
@@ -270,7 +275,15 @@ var me='',notes=[],noteShown={},NAMES={danny:'Danny',christina:'Christina'},OTHE
 var photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},lunch={},breakfast={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
 var ui={tab:'today',noteText:'',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
 var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];
-var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['recipes','Recipes'],['dinners','Meals'],['chores','Chores'],['dates','Dates']];
+var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['dinners','Meals'],['chores','Chores']];
+/* Recipes live under Meals, Dates and backup under Today: the tab bar keeps five roomy tabs. */
+var TABPARENT={recipes:'dinners',dates:'today',data:'today'};
+var TABICON={today:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+groceries:'<path d="M3 5h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
+pantry:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16"/><path d="M8 7.5h2M8 16.5h2"/>',
+dinners:'<path d="M7 3v8a2 2 0 0 0 4 0V3"/><path d="M9 11v10"/><path d="M17 3c-2 2-2.5 5-2.5 8h2.5v10"/>',
+chores:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.8-5"/>'};
+function subnav(){return '<div class="chips subnav" role="group" aria-label="Meals sections">'+[['dinners','Plan'],['recipes','Recipes']].map(function(x){var on=ui.tab===x[0];return '<button class="chip'+(on?' on':'')+'" data-act="tab" data-t="'+x[0]+'" aria-pressed="'+on+'">'+x[1]+'</button>'}).join('')+'</div>'}
 
 function load(S){
   if(!S||S.error){toast('Could not read the Sheet'+(S&&S.error?': '+S.error:''));return}
@@ -424,6 +437,9 @@ function setStage(k,m,st,made,froze){var p=pv(slotGet(k,m));if(!atHome(p.base))r
 function stageText(p){return p.st==='eaten'?'✓ Eaten':p.st==='cooked'?'Cooked'+(p.made?' · '+p.made+' made':'')+(p.froze?', '+p.froze+' frozen':''):''}
 function ateBtn(){var v=tonight();if(!atHome(v))return '';if(dinnerDone())return '<div class="muted" style="margin-top:6px">✓ Eaten. Counted as a dinner at home</div>';return '<div class="acts" style="margin-top:8px"><button class="sm primary" data-act="dst" data-k="'+iso(today)+'|d" data-s="eaten">We ate at home</button></div>'}
 function lunchLine(){var t=iso(today),hr=new Date().getHours();return MEALS.slice(0,2).map(function(x){var v=mealMap(x[0])[t];if(!v||(x[0]==='b'&&hr>=11))return '';return '<div class="muted" style="margin-top:6px">'+x[1]+': <b>'+h(planLabel(v))+'</b>'+(planNote(v)?' · '+h(planNote(v)):'')+'</div>'}).join('')}
+/* Planned meals get a full row; unplanned ones share one compact line of "+ Breakfast", "+ Lunch", "+ Dinner" chips. */
+function slotsHTML(k){var full='',empty='';['b','l','d'].forEach(function(m){if(slotGet(k,m))full+=slotBtn(k,m);else{var on=ui.dpick===k+'|'+m;empty+='<button class="chip addslot'+(on?' on':'')+'" data-act="dpick" data-k="'+k+'|'+m+'" aria-expanded="'+on+'">+ '+mealName(m)+'</button>'}});
+  return full+(empty?'<div class="chips addslots">'+empty+'</div>':'')}
 function slotBtn(k,m){var v=slotGet(k,m),p=pv(v),on=ui.dpick===k+'|'+m,sub=[p.w?'Just '+p.w:'',p.note,stageText(p)].filter(Boolean).join(' · ');
   return '<button class="slot'+(v?'':' empty')+(on?' on':'')+(p.st==='eaten'?' done':'')+'" data-act="dpick" data-k="'+k+'|'+m+'" aria-expanded="'+on+'"><small>'+mealName(m)+'</small><span>'+h(v?pLabel(p):'+ Add')+'</span>'+(sub?'<em>'+h(sub)+'</em>':'')+'</button>'}
 function pickerHTML(k,m){var v=slotGet(k,m),p=pv(v),km=k+'|'+m,chip=function(val,lab){return '<button class="chip'+(p.base===val?' on':'')+'" data-act="dset" data-k="'+km+'" data-v="'+h(val)+'">'+h(lab)+'</button>'};
@@ -482,8 +498,8 @@ return '<h3>'+h(st)+'</h3><div class="card"><ul class="rows">'+a.map(function(i)
 var low=lowList();
 var us=usual.filter(function(n){return !list.some(function(i){return i.n.toLowerCase()===n.toLowerCase()&&!i.b})});
 return '<h2>Groceries</h2><div class="chips scrollx" style="margin-bottom:12px">'+['All'].concat(stores).map(function(s){return '<button class="chip'+(f===s?' on':'')+'" data-act="store" data-s="'+s+'">'+s+'</button>'}).join('')+'</div>'+
-'<div class="card"><form class="inline" data-form="additem"><label class="grow">Item<input id="gi-n" list="ml" required autocomplete="off" placeholder="Pick or type a new one"></label><label>Qty<input id="gi-q" type="number" min="1" value="1" style="width:70px"></label><label>Store<select id="gi-s"><option value="">Usual store</option>'+opts('',stores)+'</select></label><button class="primary">Add</button></form></div>'+
-'<div class="card"><h3>Something else?</h3><p class="muted" style="margin:-4px 0 10px">For one-off things like a bottle scrub. They stay off the pantry.</p><form class="inline" data-form="addmisc"><label class="grow">Need to get<input id="mi-n" required autocomplete="off" placeholder="e.g. bottle scrub" value="'+h(ui.mtext||'')+'"></label><button class="primary">Add</button></form><div class="chips" style="margin-top:10px" role="group" aria-label="Store">'+stores.map(function(st){return '<button class="chip'+(ui.mstore===st?' on':'')+'" data-act="mstore" data-s="'+st+'" aria-pressed="'+(ui.mstore===st)+'">'+st+'</button>'}).join('')+'</div></div>'+
+'<div class="card"><h3>Add to the list</h3><form class="inline" data-form="additem"><label class="grow">Item<input id="gi-n" list="ml" required autocomplete="off" placeholder="Pick or type a new one"></label><label>Qty<input id="gi-q" type="number" min="1" value="1" style="width:70px"></label><label>Store<select id="gi-s"><option value="">Usual store</option>'+opts('',stores)+'</select></label>'+
+'<label class="chk oneoff"><input type="checkbox" id="gi-o"'+(ui.oneoff?' checked':'')+' data-ui="oneoff"><span>One-off, like a bottle scrub. Keep it off the pantry.</span></label><button class="primary">Add</button></form></div>'+
 body+
 (list.some(function(i){return i.b})?'<div class="chips" style="margin:6px 0 14px"><button data-act="clear">Clear bought items</button></div>':'')+
 (low.length?'<h3>Low or out in the pantry</h3><div class="chips">'+low.map(function(m){return '<button class="chip add" data-act="addn" data-n="'+h(m.n)+'">'+h(m.n)+' <small>('+(m.c==='Staples'?stLabel(pantry[m.n]||0).toLowerCase():(pantry[m.n]||0)+' left')+')</small></button>'}).join('')+'</div>':'')+
@@ -499,10 +515,7 @@ var other=a.filter(function(m){return !m.t});
 return '<h3>'+h(c)+' <small class="muted" style="font-weight:400">'+a.filter(function(m){return (pantry[m.n]||0)>0}).length+' items</small></h3>'+types.concat(other.length?['']:[]).map(function(t){var g=a.filter(function(m){return (m.t||'')===t});return '<p class="muted" style="margin:12px 0 4px;font-weight:700">'+h(t||'Other')+'</p><div class="card"><ul class="rows">'+g.map(row).join('')+'</ul></div>'}).join('')}).join('');
 var fresh=!pantrySet();
 return '<h2>Pantry</h2><p class="muted" style="margin-top:-4px">Counts update when you tap "bought" on the grocery list or "cooked this" on a recipe. Staples you buy in bulk just track Have, Low or Out.</p>'+
-'<details id="setup"'+(fresh&&!ui.setupDone?' open':'')+'><summary>First-time setup: tap what you already have</summary><div class="body"><p class="muted" style="margin-top:0">Tap each thing you have. Blue means you have it. Fix exact counts below later if you want.</p><div class="chips">'+master.map(function(m){var on=(pantry[m.n]||0)>0;return '<button class="chip'+(on?' on':'')+'" data-act="have" data-n="'+h(m.n)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+h(m.n)+'</button>'}).join('')+'</div><div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap"><button class="primary" data-act="setupdone">Save pantry</button><span class="muted">'+master.filter(function(m){return (pantry[m.n]||0)>0}).length+' of '+master.length+' marked as have</span></div></div></details>'+
-'<p style="margin:0 0 10px;display:flex;gap:8px;flex-wrap:wrap"><button class="sm'+(ui.pedit?' primary':'')+'" data-act="pedit" aria-pressed="'+!!ui.pedit+'">'+(ui.pedit?'Done removing':'Remove items')+'</button><button class="sm" data-act="dpantry">Update from a spreadsheet, or download the freezer list</button></p>'+(ui.pedit?'<p class="muted" style="margin:0 0 10px">Tap × next to anything you don\'t use, then tap Remove. It comes off the pantry and the running-low list.</p>':'')+
-'<details><summary>Add a lot at once</summary><div class="body"><form data-form="bulk"><label for="bulk-t" class="muted">One per line: name, then a number</label><textarea id="bulk-t" required placeholder="Chicken thighs, 6&#10;Beef chili, 4&#10;Frozen pizza 2"></textarea><div class="inline" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label class="muted" for="bulk-c">New items go in</label><select id="bulk-c">'+opts('Freezer',cats)+'</select><button class="primary">Add all</button></div></form></div></details>'+
-'<details><summary>Add one new item</summary><div class="body"><form class="inline" data-form="newitem"><label class="grow">Item<input id="ni-n" required></label><label>Where<select id="ni-c">'+opts('Pantry',cats)+'</select></label><label>Usual store<select id="ni-s">'+opts('Anywhere',stores)+'</select></label><button class="primary">Add</button></form></div></details>'+out};
+((fresh||ui.forceSetup)&&!ui.setupDone?'<details id="setup" open><summary>First-time setup: tap what you already have</summary><div class="body"><p class="muted" style="margin-top:0">Tap each thing you have. Blue means you have it. Fix exact counts below later if you want.</p><div class="chips">'+master.map(function(m){var on=(pantry[m.n]||0)>0;return '<button class="chip'+(on?' on':'')+'" data-act="have" data-n="'+h(m.n)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+h(m.n)+'</button>'}).join('')+'</div><div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap"><button class="primary" data-act="setupdone">Save pantry</button><span class="muted">'+master.filter(function(m){return (pantry[m.n]||0)>0}).length+' of '+master.length+' marked as have</span></div></div></details>':'')+(ui.pedit?'<div class="banner" style="margin-bottom:12px"><p style="margin:0 0 8px">Tap × next to anything you don\'t use, then tap Remove. It comes off the pantry and the running-low list.</p><button class="sm primary" data-act="pedit" aria-pressed="true">Done removing</button></div>':'')+'<details id="pmanage"><summary>Manage pantry</summary><div class="body">'+'<div class="chips" style="margin:0 0 14px">'+(ui.pedit?'':'<button class="chip" data-act="pedit" aria-pressed="false">Remove items</button>')+'<button class="chip" data-act="dpantry">Spreadsheet</button>'+(fresh&&!ui.setupDone?'':'<button class="chip" data-act="resetup">Redo setup</button>')+'</div>'+'<p class="muted" style="margin:0 0 4px;font-weight:700">Add one new item</p><form class="inline" data-form="newitem"><label class="grow">Item<input id="ni-n" required></label><label>Where<select id="ni-c">'+opts('Pantry',cats)+'</select></label><label>Usual store<select id="ni-s">'+opts('Anywhere',stores)+'</select></label><button class="primary">Add</button></form>'+'<p class="muted" style="margin:14px 0 4px;font-weight:700">Add a lot at once</p><form data-form="bulk"><label for="bulk-t" class="muted">One per line: name, then a number</label><textarea id="bulk-t" required placeholder="Chicken thighs, 6&#10;Beef chili, 4&#10;Frozen pizza 2"></textarea><div class="inline" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label class="muted" for="bulk-c">New items go in</label><select id="bulk-c">'+opts('Freezer',cats)+'</select><button class="primary">Add all</button></div></form>'+'</div></details>'+out};
 
 function recEditHTML(r){var del=ui.rdel===r.id;return '<div class="card rec"><form data-form="redit" data-id="'+h(r.id)+'"><label class="muted" for="re-n">Name</label><input id="re-n" required style="width:100%" value="'+h(r.n)+'">'+
   '<label for="re-i" class="muted" style="display:block;margin-top:8px">Ingredients, one per line: name, number</label><textarea id="re-i" placeholder="Rice, 1&#10;Chicken thighs, 2">'+h(r.ing.map(function(x){return x[0]+', '+x[1]}).join('\n'))+'</textarea>'+
@@ -510,7 +523,7 @@ function recEditHTML(r){var del=ui.rdel===r.id;return '<div class="card rec"><fo
   '<div class="acts" style="margin-top:10px"><button class="primary">Save</button><button type="button" data-act="redit" data-id="">Cancel</button>'+(del?'<button type="button" class="rmq" data-act="rdel" data-id="'+h(r.id)+'">Delete for good</button>':'<button type="button" data-act="rdelask" data-id="'+h(r.id)+'">Delete</button>')+'</div></form></div>'}
 views.recipes=function(){
 var old=recipes.filter(function(r){return r.last!=null&&(today.getTime()-r.last)/DAY>=28}).slice(0,2);
-return '<h2>Recipes</h2>'+
+return '<h2>Meals</h2>'+subnav()+
 (old.length?'<div class="banner"><strong>Haven\'t had these in a while</strong><div class="chips" style="margin-top:8px">'+old.map(function(r){return '<span class="tag">'+h(r.n)+' · '+ago(r.last)+'</span>'}).join('')+'</div></div>':'')+
 (recipes.length?'':'<p class="muted">No recipes yet. Add your first one below.</p>')+
 recipes.map(function(r){if(ui.redit===r.id)return recEditHTML(r);var ms=missing(r),short=ms.filter(function(m){return m.need>0}).length;
@@ -525,9 +538,9 @@ if(tv)b='<div class="banner ok"><strong>Tonight:</strong> '+h(planLabel(tv))+(pl
 else if(pt)b='<div class="banner"><strong>Nothing planned tonight.</strong> You have '+pt+' prepped meals on hand.</div>';
 else b='<div class="banner warn"><strong>No dinner tonight.</strong> Nothing planned and no prepped meals left.</div>';
 var days=[0,1,2,3,4,5,6].map(function(i){var t=addDays(wk,i),k=iso(t),open=ui.dpick&&ui.dpick.indexOf(k+'|')===0;
-return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotBtn(k,'b')+slotBtn(k,'l')+slotBtn(k,'d')+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
+return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotsHTML(k)+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
 var wkc='<div class="chips" style="margin-bottom:8px" role="group" aria-label="Which week">'+[[0,'This week'],[1,'Next week']].map(function(w){return '<button class="chip'+((ui.wkOff||0)===w[0]?' on':'')+'" data-act="wk" data-w="'+w[0]+'" aria-pressed="'+((ui.wkOff||0)===w[0])+'">'+w[1]+'</button>'}).join('')+'</div>';
-return '<h2>Meals</h2>'+b+'<div class="card"><h3>Plan the week</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it, move it, or mark it cooked and eaten. Type anything, like sandwiches.</p>'+days+'<div class="acts" style="margin-top:12px"><button data-act="wkshop">Shop for this week\'s recipes</button></div></div>'+
+return '<h2>Meals</h2>'+subnav()+b+'<div class="card"><h3>Plan the week</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it, move it, or mark it cooked and eaten. Type anything, like sandwiches.</p>'+days+'<div class="acts" style="margin-top:12px"><button data-act="wkshop">Shop for this week\'s recipes</button></div></div>'+
 '<div class="card"><h3>Prepped meals on hand</h3><ul class="rows">'+(prepped.map(function(p){return '<li class="row"><span class="name">'+h(p.n)+' <small>'+h(p.where)+'</small></span><span class="count"><button data-act="ppm" data-n="'+h(p.n)+'" data-d="-1" aria-label="Ate one '+h(p.n)+'">−</button><span>'+p.q+'</span><button data-act="ppm" data-n="'+h(p.n)+'" data-d="1" aria-label="Added one '+h(p.n)+'">+</button></span></li>'}).join('')||'<li class="row muted">None right now.</li>')+'</ul>'+
 '<form class="inline" data-form="prep" style="margin-top:10px"><label class="grow">New prepped meal<input id="pp-n" required></label><label>Portions<input id="pp-q" type="number" min="1" value="4" style="width:80px"></label><label>Where<select id="pp-w">'+opts('Freezer',['Freezer','Fridge'])+'</select></label><button class="primary">Add</button></form></div>'};
 
@@ -620,7 +633,7 @@ function tvNotePill(){var u=notes.filter(function(m){return !m.seen});if(!u.leng
 function render(){
 needRender=false;
 $('#todayLabel').textContent=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-$('#tabs').innerHTML=tabs.map(function(t){return '<button data-act="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
+var cur=TABPARENT[ui.tab]||ui.tab;morph($('#tabs'),tabs.map(function(t){return '<button data-act="tab" data-t="'+t[0]+'"'+(cur===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TABICON[t[0]]+'</svg><span>'+t[1]+'</span></button>'}).join(''));
 var open=[].map.call(document.querySelectorAll('#view details[open] > summary'),function(s){return s.textContent});
 morph($('#view'),views[ui.tab]());
 [].forEach.call(document.querySelectorAll('#view details > summary'),function(s){if(open.indexOf(s.textContent)>-1)s.parentNode.open=true});
@@ -669,7 +682,8 @@ rm:function(d){list=list.filter(function(x){return String(x.id)!==String(d.id)})
 clear:function(){var n=list.filter(function(x){return x.b}).length;list=list.filter(function(x){return !x.b});op({t:'delWhere',tab:'Grocery',col:'bought',value:'yes'});toast(n?'Cleared '+n+' bought items':'Nothing bought yet')},
 addn:function(d){addList(d.n,1);toast(d.n+' added')},
 pm:function(d){bumpCount(d.n,parseInt(d.d,10))},
-setupdone:function(){var n=master.filter(function(m){return (pantry[m.n]||0)>0}).length;ui.setupDone=true;var el=document.getElementById('setup');if(el)el.open=false;window.scrollTo(0,0);toast('Pantry saved: '+n+(n===1?' item':' items')+' on hand')},
+resetup:function(){ui.setupDone=false;ui.forceSetup=true},
+setupdone:function(){ui.forceSetup=false;var n=master.filter(function(m){return (pantry[m.n]||0)>0}).length;ui.setupDone=true;var el=document.getElementById('setup');if(el)el.open=false;window.scrollTo(0,0);toast('Pantry saved: '+n+(n===1?' item':' items')+' on hand')},
 pedit:function(){ui.pedit=!ui.pedit;ui.prm=null},
 prmask:function(d){ui.prm=d.n},
 prm:function(d){var i=-1;master.forEach(function(m,k){if(m.n===d.n)i=k});if(i<0)return;var m=master[i];ui.undo={m:m,i:i,q:pantry[m.n]||0};master.splice(i,1);delete pantry[m.n];ui.prm=null;op({t:'del',tab:'Pantry',key:m.n});toastUndo(m.n+' removed','pundo')},
@@ -720,7 +734,7 @@ var F={
 note:function(){var t=$('#note-t'),v=t?t.value.trim():'';if(!v)return;var b=document.querySelector('[data-form="note"] button');if(b)b.disabled=true;
   ncall('sendMessage',{text:v},function(ok){if(ok){ui.noteText='';var x=$('#note-t');if(x)x.value='';toast('Sent to '+NAMES[OTHER[me]])}else{var y=document.querySelector('[data-form="note"] button');if(y)y.disabled=false}})},
 addmisc:function(){var n=$('#mi-n').value;ui.mtext='';if(!n.trim())return;addMisc(n,ui.mstore)},
-additem:function(){var n=$('#gi-n').value;if(!n.trim())return;addList(n,$('#gi-q').value,$('#gi-s').value||null);toast(cap(n)+' added')},
+additem:function(){var n=$('#gi-n').value;if(!n.trim())return;if($('#gi-o')&&$('#gi-o').checked){addMisc(n,$('#gi-s').value||'Anywhere');ui.oneoff=false;return}addList(n,$('#gi-q').value,$('#gi-s').value||null);toast(cap(n)+' added')},
 newitem:function(){var n=$('#ni-n').value;if(!n.trim())return;if(findM(n)){toast(cap(n)+' is already on the list');return}ensure(n,$('#ni-c').value,$('#ni-s').value);toast(cap(n)+' added to the pantry list')},
 bulk:function(){var c=$('#bulk-c').value,k=0;lines($('#bulk-t').value).forEach(function(x){var n=ensure(x[0],c);bumpCount(n,x[1]);k++});toast('Added '+k+' items to the pantry')},
 recipe:function(){var ing=lines($('#rc-i').value).map(function(x){return [ensure(x[0]),x[1]]});var r={id:nid(),n:cap($('#rc-n').value),note:$('#rc-d').value||'',ing:ing,last:null};recipes.push(r);op({t:'upsert',tab:'Recipes',row:{id:r.id,name:r.n,note:r.note,lastCooked:'',ingredients:ing.map(function(x){return x[0]+': '+x[1]}).join('; ')}});ui.rcName='';
