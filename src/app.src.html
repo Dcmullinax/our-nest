@@ -6,12 +6,12 @@
 <title>Our Nest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Plan: blue-on-paper utility app, mono labels for the nerdy streak, one accent blue. Mobile first, bottom tab bar. */
-:root{--bg:#F2F6FC;--surface:#FFFFFF;--ink:#0D1F3A;--muted:#566B88;--line:#D3DFEE;--accent:#1D5FD6;--accent-ink:#FFFFFF;--accent-soft:#E3EDFC;--good:#16784F;--warn:#8A5200;--warn-soft:#FFF1D6;--bad:#B3261E;--low-bg:#FFD54A;--low-ink:#4A3200;--out-bg:#D93025;--out-ink:#FFFFFF;--f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08121F;--surface:#0F2038;--ink:#E7EFFB;--muted:#93A8C6;--line:#1F3858;--accent:#5C9DFF;--accent-ink:#06142A;--accent-soft:#14305A;--good:#4BD39A;--warn:#F2B64A;--warn-soft:#3A2D10;--bad:#FF8A80;--low-bg:#F2B64A;--low-ink:#2A1D00;--out-bg:#FF6B5E;--out-ink:#2B0500;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#08121F;--surface:#0F2038;--ink:#E7EFFB;--muted:#93A8C6;--line:#1F3858;--accent:#5C9DFF;--accent-ink:#06142A;--accent-soft:#14305A;--good:#4BD39A;--warn:#F2B64A;--warn-soft:#3A2D10;--bad:#FF8A80;--low-bg:#F2B64A;--low-ink:#2A1D00;--out-bg:#FF6B5E;--out-ink:#2B0500;color-scheme:dark}
+/* Plan: Cornflower. Cozy cornflower blue, rounded Fredoka headings, Nunito body, pill buttons, floating tab bar. Tap first. Mobile first. */
+:root{--bg:#E4EDFF;--surface:#FFFFFF;--ink:#17284A;--muted:#566789;--line:#D2DEF7;--accent:#3F6FD8;--accent-ink:#FFFFFF;--accent-soft:#D7E4FF;--good:#1F7A55;--warn:#8A5200;--warn-soft:#FFF0D2;--bad:#B3261E;--low-bg:#FFD66B;--low-ink:#4A3200;--out-bg:#E05547;--out-ink:#FFFFFF;--shadow:0 4px 0 rgba(63,111,216,.12);--f-body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'Fredoka','Nunito',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111A33;--surface:#1B2748;--ink:#EEF3FF;--muted:#A9B8DA;--line:#2C3B66;--accent:#8DB0FF;--accent-ink:#0E1733;--accent-soft:#243566;--good:#6FD6A6;--warn:#F2C46A;--warn-soft:#3A2F15;--bad:#FF9C90;--low-bg:#F2C46A;--low-ink:#2A1D00;--out-bg:#F08A7E;--out-ink:#2B0702;--shadow:0 4px 0 rgba(0,0,0,.25);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111A33;--surface:#1B2748;--ink:#EEF3FF;--muted:#A9B8DA;--line:#2C3B66;--accent:#8DB0FF;--accent-ink:#0E1733;--accent-soft:#243566;--good:#6FD6A6;--warn:#F2C46A;--warn-soft:#3A2F15;--bad:#FF9C90;--low-bg:#F2C46A;--low-ink:#2A1D00;--out-bg:#F08A7E;--out-ink:#2B0702;--shadow:0 4px 0 rgba(0,0,0,.25);color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--f-body);padding-bottom:84px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -110,7 +110,6 @@ nav.tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--a
 .tvscroll{overflow-x:auto;border-radius:16px}
 .tvbox{min-width:700px;container-type:inline-size}
 .board{--t-bg:#EEF5FF;--t-bg2:#DCEBFF;--t-ink:#10284F;--t-mut:#51698F;--t-card:rgba(255,255,255,.8);--t-acc:#1D5FD6;--t-now:rgba(29,95,214,.12);aspect-ratio:16/9;overflow:hidden;font-size:1.5cqw;line-height:1.3;color:var(--t-ink);background:linear-gradient(160deg,var(--t-bg),var(--t-bg2));display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:auto 1fr auto;gap:1.4cqw;padding:2.2cqw;font-family:var(--f-body)}
-.board[data-tv="midnight"]{--t-bg:#0B1A36;--t-bg2:#13294F;--t-ink:#EAF1FF;--t-mut:#9CB2D6;--t-card:rgba(255,255,255,.07);--t-acc:#8DBBFF;--t-now:rgba(141,187,255,.16)}
 .board .hd{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline;gap:2cqw}
 .board .hd b{font:600 1.6em var(--f-body)}
 .board .hd span{color:var(--t-mut);white-space:nowrap}
@@ -148,6 +147,66 @@ body.tvmode main{max-width:none;padding:0}
 .tvfull .board{aspect-ratio:auto;height:100%;padding:3cqw 3.5cqw;gap:1.6cqw}
 .themes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 </style>
+<style>
+/* Cornflower: cozier type and shapes, layered over the base styles above. */
+body{font-size:17px;padding-bottom:100px}
+.top{padding-top:22px}
+.top h1{font:600 26px/1.1 var(--f-mono);letter-spacing:0}
+.top .sub{font:600 13px var(--f-body)}
+#sync{font:600 12px var(--f-body)}
+h2{font:600 22px/1.2 var(--f-mono)}
+.dash h2{font-size:30px!important;line-height:1.1}
+h3{font:600 15px/1.3 var(--f-mono);text-transform:none;letter-spacing:0;color:var(--accent)}
+.card,.banner,details>summary{border-radius:26px;border-color:transparent;box-shadow:var(--shadow);padding:16px 18px}
+details[open]>summary{border-radius:26px 26px 0 0}details>.body{border-radius:0 0 26px 26px;border-color:transparent}
+.banner.ok{background:var(--accent-soft);border-color:transparent}
+.banner.warn{border-color:transparent}
+.dash .big{font:600 24px/1.2 var(--f-mono)}
+.dash .alert{border-radius:24px}
+.when{font:700 13px/1.35 var(--f-body)}
+.tag{font:700 12px var(--f-body)}
+.wxd b,.wxd .temp{font-family:var(--f-body)}.wxd .temp{font-size:16px}
+.wx{width:36px;height:36px}
+.chip{min-height:40px;padding:8px 14px}
+button,.chip{border-radius:99px}
+button.x{border-radius:50%}
+textarea,form.inline label,details>summary,.count,.day b,.badge b,.banner strong,.chip.add::before{font-family:var(--f-body)}
+form.inline label{font-weight:600;font-size:13px}
+nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:24px;border:0;box-shadow:0 6px 24px rgba(23,40,74,.16)}
+nav.tabs button{border-radius:18px;font:600 13px/1.2 var(--f-body);padding:12px 0}
+nav.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+#toast{bottom:110px}
+/* TV: Cornflower, with time-of-day colors and seasonal decorations (see season.js) */
+.board,.board[data-tv]{--t-ink:#132447;--t-mut:#3E5482;--t-card:rgba(255,255,255,.72);--t-acc:#2F5FC6;--t-now:rgba(47,95,198,.14);--t-part:rgba(47,95,198,.35);position:relative}
+.board.dk{--t-ink:#F4F7FF;--t-mut:#C9D6F3;--t-card:rgba(12,20,52,.42);--t-acc:#CFE0FF;--t-now:rgba(207,224,255,.18);--t-part:rgba(255,255,255,.4)}
+.board .hd b,.board .big,.board .panel h5{font-family:var(--f-mono);font-weight:600}
+.board .panel h5{font-size:1em}
+.board .panel,.board .photo{border-radius:2cqw}
+.board .hd .note{padding:.3cqw 1.2cqw;border-radius:99px;background:var(--t-card);color:var(--t-ink);font-weight:700;font-size:.85em}
+.board .orn{display:inline-block;height:1.1em;margin-left:.5em;vertical-align:-.12em}.board .orn svg{height:100%;width:auto;display:block}
+.board.lit{padding-top:6.2cqw}
+.board>*:not(.deco){position:relative;z-index:1}
+.deco{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.deco .wire{position:absolute;left:0;top:0;width:100%;height:5cqw;overflow:visible}
+.deco .bulb{position:absolute;width:1.15cqw;height:1.7cqw;margin-left:-.575cqw;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:var(--c);box-shadow:0 0 .7cqw .15cqw var(--c),0 0 2.2cqw .5cqw var(--g);animation:tw 3.2s ease-in-out infinite}
+.deco .bulb::before{content:"";position:absolute;left:50%;top:-.35cqw;width:.5cqw;height:.45cqw;margin-left:-.25cqw;border-radius:.1cqw;background:#3B4766}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.55}}
+.deco .p{position:absolute;display:block;opacity:.95;animation-timing-function:linear;animation-iteration-count:infinite}
+.deco .p svg{width:100%;height:100%;display:block}
+.deco .fall{top:-3cqw;animation-name:fall}.deco .fall.spin{animation-name:fallspin}
+.deco .rise{top:100%;animation-name:rise}
+.deco .snow{border-radius:50%;opacity:.9;box-shadow:0 0 .4cqw rgba(47,95,198,.35)}
+.deco .conf{border-radius:.1cqw;animation-name:fallspin;opacity:.9}
+.deco .petal{border-radius:50% 0 50% 0;opacity:.9}
+.deco .rain{background:var(--t-part)!important;border-radius:99px;animation-name:rain}
+.deco .balloon{border-radius:50% 50% 48% 48%/55% 55% 45% 45%;opacity:.92}
+.deco .balloon::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:3cqw;background:var(--t-mut);opacity:.6}
+@keyframes fall{to{transform:translate(3cqw,62cqw)}}
+@keyframes fallspin{to{transform:translate(5cqw,62cqw) rotate(540deg)}}
+@keyframes rain{to{transform:translate(-2cqw,64cqw)}}
+@keyframes rise{to{transform:translate(-3cqw,-66cqw)}}
+@media (prefers-reduced-motion:reduce){.deco .p{display:none}}
+</style>
 </head>
 <body>
 <header class="top"><h1>Our Nest</h1><span class="sub"><span id="todayLabel"></span> <span id="sync" aria-live="polite"></span></span></header>
@@ -177,7 +236,7 @@ function yes(v){return /^(yes|true|y|1|x)$/i.test(String(v||'').trim())}
 
 /* ---------- state (filled from the Google Sheet) ---------- */
 var photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
-var ui={tab:'today',store:'All',mstore:'Anywhere',tv:'daylight',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
+var ui={tab:'today',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
 var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];
 var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['recipes','Recipes'],['dinners','Dinners'],['chores','Chores'],['dates','Dates']];
 
@@ -203,7 +262,7 @@ function load(S){
   badges=(S.Badges||[]).map(function(r){return {n:r.name,d:r.description,e:yes(r.earned)}});
   wx=S.weather&&S.weather.length?S.weather:null;
   var np=S.photos||[];if(np.join()!==photos.join()){photos=np;photoOrder=photos.slice().sort(function(){return Math.random()-.5});photoIx=-1}
-  if(settings.tvTheme==='midnight'||settings.tvTheme==='daylight')ui.tv=settings.tvTheme;
+  if(/^(auto|midnight|daylight)$/.test(settings.tvTheme||''))ui.tv=settings.tvTheme;
 }
 
 /* ---------- saving ---------- */
@@ -359,17 +418,17 @@ grp+'<details><summary>Add a chore</summary><div class="body"><form class="inlin
 
 function tvHTML(){
 var now=new Date(),td=tonight(),ev=upcoming(120,4),hr=now.getHours(),tn=trashNote(),wk=weekStart();
-var greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+var sb=seasonBoard(),greet=sb.s.greet||{morning:'Good morning',afternoon:'Good afternoon'}[sb.tod]||'Good evening';
 var tnt=td?planLabel(td):(preppedTotal()?'Nothing planned. '+preppedTotal()+' prepped meals on hand.':'No dinner planned');
 var left=chores.filter(function(c){return !choreDone(c)&&c.f==='Daily'}).length,w0=wx&&wx[0];
-return '<div class="board" data-tv="'+ui.tv+'"><div class="hd"><b>'+greet+', Christina and Danny</b><span class="rt">'+(tn?'<span class="alert">'+tn.big+'</span>':'')+(w0?'<span class="wxh">'+wxIcon(w0.c)+w0.hi+'° / '+w0.lo+'°</span>':'')+'<span id="tvClock">'+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span></span></div>'+
-'<div class="photo" id="tvphoto" style="background:linear-gradient(135deg,#1D5FD6,#0A2A5E)">'+(ui.photo?photoHTML(ui.photo,ui.photoFit,'on'):(photos.length?'':'<div class="empty">Add photos to your Drive folder and they show up here.</div>'))+'</div>'+
+return '<div class="board'+(sb.lit?' lit':'')+(sb.dark?' dk':'')+'" data-tv="'+ui.tv+'" data-tod="'+sb.tod+'" style="background:'+sb.bg+'">'+sb.deco+'<div class="hd"><b>'+greet+', Christina and Danny'+sb.orn+'</b><span class="rt">'+(sb.s.note?'<span class="note">'+h(sb.s.note)+'</span>':'')+(tn?'<span class="alert">'+tn.big+'</span>':'')+(w0?'<span class="wxh">'+wxIcon(w0.c)+w0.hi+'° / '+w0.lo+'°</span>':'')+'<span id="tvClock">'+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span></span></div>'+
+'<div class="photo" id="tvphoto" style="background:linear-gradient(135deg,#7FA9F5,#2A4A9E)">'+(ui.photo?photoHTML(ui.photo,ui.photoFit,'on'):(photos.length?'':'<div class="empty">Add photos to your Drive folder and they show up here.</div>'))+'</div>'+
 '<div class="stack"><div class="panel"><h5>Dinner tonight</h5><div class="big">'+h(tnt)+'</div></div><div class="panel"><h5>Coming up</h5><ul>'+(ev.map(function(o){var e=o.e;return '<li><b>'+h(fmtD(o.t))+(e.tm?'<br>'+h(fmtT(e.tm)):'')+'</b><span>'+h(e.n)+'<small>'+h(evMeta(e))+'</small></span></li>'}).join('')||'<li>Nothing scheduled</li>')+'</ul></div></div>'+
 '<div class="bt"><div class="panel"><h5>Dinners this week</h5><div class="wk">'+[0,1,2,3,4,5,6].map(function(i){return '<div'+(i===today.getDay()?' class="now"':'')+'><b>'+dnames[i]+'</b>'+h(planLabel(plan[iso(addDays(wk,i))]).replace('Prepped: ','').replace('Not planned','–'))+'</div>'}).join('')+'</div></div><div class="panel"><h5>At a glance</h5><div>'+preppedTotal()+' prepped meals</div><div>'+left+(left===1?' daily chore left':' daily chores left')+'</div></div></div></div>'}
 views.tvfull=function(){return '<div class="tvbox tvfull" id="tvbox">'+tvHTML()+'</div>'};
 views.tv=function(){
-return '<h2>TV dashboard</h2><p class="muted" style="margin-top:-4px">This is what the TV shows. Open your app link with ?view=tv at the end on the Fire TV. Pick a look:</p>'+
-'<div class="themes">'+[['daylight','Daylight'],['midnight','Midnight']].map(function(t){return '<button class="chip'+(ui.tv===t[0]?' on':'')+'" data-act="tv" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+
+return '<h2>TV dashboard</h2><p class="muted" style="margin-top:-4px">This is what the TV shows. Open your app link with ?view=tv at the end on the Fire TV. Its colors follow the time of day and its decorations follow the season. Pick a look:</p>'+
+'<div class="themes">'+[['auto','Changes with the day'],['daylight','Always light'],['midnight','Always dark']].map(function(t){return '<button class="chip'+(ui.tv===t[0]?' on':'')+'" data-act="tv" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+
 '<div class="tvscroll"><div class="tvbox" id="tvbox">'+tvHTML()+'</div></div>'+
 '<p style="margin-top:12px"><button data-act="tab" data-t="dates">Manage dates and events</button></p>'};
 
