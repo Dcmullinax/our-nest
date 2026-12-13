@@ -30,8 +30,7 @@ function receiptReview(rc){
   return '<div class="card rcard"><h3>Check your receipt</h3><p class="muted" style="margin:-4px 0 10px">For each item, tap where it goes. Pick <b>Spending only</b> for things like a pet warmer, or <b>Skip</b> to leave it off. You can fix names, counts and prices too. Next time it remembers your choice.</p>'+
     '<div class="rchead"><label class="full">Store<input data-rcf="store" value="'+h(rc.store)+'" autocomplete="off"></label><label>Date<input type="date" data-rcf="date" value="'+h(rc.date)+'"></label><label>Total<input data-rcf="total" inputmode="decimal" value="'+h(rc.total?num(rc.total).toFixed(2):'')+'"></label></div>'+
     '<ul class="rows">'+rows+'</ul>'+
-    '<p class="muted" style="margin:12px 0 0">'+h(sum)+'</p>'+
-    '<div class="acts" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="primary" data-act="rcsave">Save receipt</button><button data-act="rccancel">Cancel</button></div></div>'}
+    '<div class="rcbar"><span class="rcsum">'+h(sum)+'</span><button data-act="rccancel">Cancel</button><button class="primary" data-act="rcsave">Save receipt</button></div></div>'}
 function shrinkPhoto(file,done){var url=URL.createObjectURL(file),img=new Image();
   img.onload=function(){var max=2400,w=img.naturalWidth,ht=img.naturalHeight,k=Math.min(1,max/Math.max(w,ht)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(ht*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);var d=c.toDataURL('image/jpeg',0.85);done(d.slice(d.indexOf(',')+1))};
   img.onerror=function(){URL.revokeObjectURL(url);done(null)};img.src=url}
