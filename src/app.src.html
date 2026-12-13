@@ -332,7 +332,9 @@ function refresh(){
 function sync(m){var s=$('#sync');if(s)s.textContent=m}
 function softRender(){var a=document.activeElement;if(a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&$('#view').contains(a)){needRender=true;return}render()}
 setInterval(function(){if(document.visibilityState==='visible')refresh()},60000);
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')refresh()});
+/* A phone can keep the page open for days. Coming back after 2+ hours with nothing unsaved, reload so the newest version shows. */
+var LOADED_AT=Date.now();
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')return;if(Date.now()-LOADED_AT>2*3600000&&!Q.length&&!pending&&online){location.reload();return}refresh()});
 
 /* ---------- helpers ---------- */
 function toastUndo(m,act){var t=$('#toast');t.textContent=m;var b=document.createElement('button');b.textContent='Undo';b.dataset.act=act;t.appendChild(b);t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(function(){t.style.display='none'},6000)}
@@ -355,7 +357,7 @@ function loAt(m,dflt){return m.lo==='never'?-1:m.lo!=null&&m.lo!==''?+m.lo:(dflt
 function warnTag(m,fz){var q=pantry[m.n]||0,l=loAt(m,fz?0:1);if(l<0)return '<span class="tag" title="No low warnings">🔕</span>';return q===0?'<span class="tag out">OUT</span>':q<=l?'<span class="tag low">LOW</span>':''}
 function pName(m,inner){return ui.pedit?'<span class="name">'+inner+'</span>':'<button class="name nm" data-act="pmenu" data-n="'+h(m.n)+'" aria-expanded="'+(ui.pmenu===m.n)+'">'+inner+'</button>'}
 function pMenu(m){if(ui.pedit||ui.pmenu!==m.n)return '';var st=m.c==='Staples',cur=m.lo==='never'?'never':st?'':(m.lo==null||m.lo===''?'1':m.lo),o=st?[['','Warn when Low or Out'],['never',"Don't warn"]]:[['never',"Don't warn"],['0','Only when out'],['1','Low at 1'],['2','Low at 2'],['3','Low at 3']];
-  return '<li class="pmenu"><p class="muted">Running-low warning</p><div class="chips">'+o.map(function(x){return '<button class="chip'+(cur===x[0]?' on':'')+'" data-act="plo" data-n="'+h(m.n)+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><p class="muted">Move to</p><div class="chips">'+cats.filter(function(c){return c!==m.c}).map(function(c){return '<button class="chip" data-act="pmove" data-n="'+h(m.n)+'" data-c="'+h(c)+'">'+h(c)+(c==='Staples'?' (Have / Low / Out)':'')+'</button>'}).join('')+'</div></li>'}
+  return '<li class="pmenu"><p class="muted">Running-low warning</p><div class="chips">'+o.map(function(x){return '<button class="chip'+(cur===x[0]?' on':'')+'" data-act="plo" data-n="'+h(m.n)+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><p class="muted">Move to</p><div class="chips">'+cats.filter(function(c){return c!==m.c}).map(function(c){return '<button class="chip" data-act="pmove" data-n="'+h(m.n)+'" data-c="'+h(c)+'">'+h(c)+(c==='Staples'?' (Have / Low / Out)':'')+'</button>'}).join('')+'</div><p class="muted">Don\'t use it?</p>'+(ui.prm===m.n?'<button class="rmq" data-act="prm" data-n="'+h(m.n)+'">Yes, remove '+h(m.n)+'</button>':'<button class="sm" data-act="prmask" data-n="'+h(m.n)+'">🗑 Remove from pantry</button>')+'</li>'}
 function pantrySet(){return master.some(function(m){return (pantry[m.n]||0)>0})}
 function perStart(p){var d=new Date(today);if(p==='Daily'||p==='day')return iso(d);if(p==='Weekly'||p==='week'){d.setDate(d.getDate()-d.getDay());return iso(d)}d.setDate(1);return iso(d)}
 function choreDone(c){return !!c.doneOn&&c.doneOn>=perStart(c.f)}
@@ -697,7 +699,7 @@ pmenu:function(d){ui.pmenu=ui.pmenu===d.n?null:d.n},
 plo:function(d){var m=findM(d.n);if(!m)return;m.lo=d.v;op({t:'upsert',tab:'Pantry',row:pRow(m)});ui.pmenu=null;toast(d.v==='never'?'No more low warnings for '+m.n:d.v==='0'?m.n+': warn only when out':d.v===''?m.n+': warns when Low or Out':m.n+': low at '+d.v+' or less')},
 pmove:function(d){var m=findM(d.n);if(!m||cats.indexOf(d.c)<0)return;m.c=d.c;if(d.c==='Staples'&&m.lo&&m.lo!=='never')m.lo='';op({t:'upsert',tab:'Pantry',row:pRow(m)});ui.pmenu=null;toast(m.n+' moved to '+d.c)},
 prmask:function(d){ui.prm=d.n},
-prm:function(d){var i=-1;master.forEach(function(m,k){if(m.n===d.n)i=k});if(i<0)return;var m=master[i];ui.undo={m:m,i:i,q:pantry[m.n]||0};master.splice(i,1);delete pantry[m.n];ui.prm=null;op({t:'del',tab:'Pantry',key:m.n});toastUndo(m.n+' removed','pundo')},
+prm:function(d){var i=-1;master.forEach(function(m,k){if(m.n===d.n)i=k});if(i<0)return;var m=master[i];ui.undo={m:m,i:i,q:pantry[m.n]||0};master.splice(i,1);delete pantry[m.n];ui.prm=null;ui.pmenu=null;op({t:'del',tab:'Pantry',key:m.n});toastUndo(m.n+' removed','pundo')},
 pundo:function(){var u=ui.undo;if(!u||findM(u.m.n))return;master.splice(Math.min(u.i,master.length),0,u.m);pantry[u.m.n]=u.q;ui.undo=null;op({t:'upsert',tab:'Pantry',row:pRow(u.m)});$('#toast').style.display='none'},
 have:function(d){setCount(d.n,(pantry[d.n]||0)>0?0:2)},
 stat:function(d){setCount(d.n,parseInt(d.v,10))},
