@@ -22,10 +22,12 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['text', 'name', 'qty', 'price', 'track', 'where'],
+        required: ['text', 'code', 'name', 'sure', 'qty', 'price', 'track', 'where'],
         properties: {
-          text: { type: 'string', description: 'The line as printed on the receipt' },
-          name: { type: 'string', description: 'Plain everyday name. If it is one of the known pantry items, use that exact name.' },
+          text: { type: 'string', description: 'The item description exactly as printed on the receipt, without the price or item number' },
+          code: { type: 'string', description: 'The item number, SKU or UPC printed on the line, digits only, or empty if none' },
+          name: { type: 'string', description: 'What the item really is, in plain everyday words a person would put on a shopping list, never the receipt abbreviation. If it is one of the known pantry items, use that exact name.' },
+          sure: { type: 'boolean', description: 'false if you had to guess what the abbreviation means' },
           qty: { type: 'integer', description: 'How many units or packages. 1 for things sold by weight.' },
           price: { type: 'number', description: 'Price paid for this line after any discount on it' },
           track: { type: 'boolean', description: 'true only for things used up and restocked regularly: food, drinks, pet food and treats, paper towels, soap, cleaning supplies. false for things bought now and then and kept, like a pet warmer, clothes, a toy, a tool, decor, a gift card, or a bag fee' },
@@ -68,17 +70,27 @@ module.exports = async (req, res) => {
   const pantry = clean(body.pantry, 400);
   const listed = clean(body.list, 100);
   const stores = clean(body.stores, 10);
+  // Names Christina or Danny typed over the reader's guesses on earlier receipts, so it learns their stores' abbreviations.
+  const learned = (Array.isArray(body.learned) ? body.learned : []).slice(0, 150)
+    .map((x) => ({ store: clean([x && x.store], 1)[0] || 'any store', text: clean([x && x.text], 1)[0], name: clean([x && x.name], 1)[0] }))
+    .filter((x) => x.text && x.name)
+    .map((x) => x.store + ' | ' + x.text + ' => ' + x.name);
 
   const prompt =
     'This is a photo of a grocery receipt for a household app. Read every item line.\n' +
     '- Skip subtotal, tax, payment, change, savings summary, and loyalty lines. Fold a coupon or discount into the item it applies to.\n' +
-    '- Receipts abbreviate (e.g. "GV CHKN THGH BNLS" is boneless chicken thighs). Give each item a plain everyday name.\n' +
-    '- If an item is one of the known pantry items below, use that exact name so the app can match it. Otherwise give a short new name, capitalized like "Greek yogurt".\n' +
+    '- Receipts abbreviate and use store brands. Work out what each item really is and give the plain everyday name a person would write on a shopping list:\n' +
+    '  "GV CHKN THGH BNLS" is "Chicken thighs", "KS ORG EGGS 24CT" is "Eggs", "BTRMLK BISC" is "Buttermilk biscuits", "FRSH EXP SHRD MOZZ" is "Shredded mozzarella", "PURINA ONE LMB" is "Dog food".\n' +
+    '  Use what you know about the store: its house brands (Great Value at Walmart, Kirkland Signature at Costco, Simply Nature, Happy Farms and Millville at Aldi, Laura Lynn at Ingles), its department codes, and how its receipts shorten words.\n' +
+    '  Leave out brand, size and weight unless they matter for buying it again. Never just copy the abbreviation. If you truly cannot tell, give your best guess and set sure to false.\n' +
+    '- If an item is one of the known pantry items below, or clearly the same thing, use that exact pantry name so the app can match it. Otherwise give a short new name, capitalized like "Greek yogurt".\n' +
+    '- Past corrections from this household come first: if a line matches one (same store and same or very similar printed text), use their name.\n' +
     '- If the same thing appears on several lines, combine them into one item with the total quantity and price.\n' +
     '- Set readable to false and items to [] if this is not a receipt or you cannot read it.\n\n' +
     'Known pantry items: ' + (pantry.join('; ') || '(none yet)') + '\n' +
     'On the shopping list right now: ' + (listed.join('; ') || '(nothing)') + '\n' +
-    'Stores they usually use: ' + (stores.join(', ') || 'any') + '. If it is one of these, use that spelling.';
+    'Stores they usually use: ' + (stores.join(', ') || 'any') + '. If it is one of these, use that spelling.\n' +
+    'Past corrections (store | printed text => their name):\n' + (learned.join('\n') || '(none yet)');
 
   try {
     const client = new Anthropic();
