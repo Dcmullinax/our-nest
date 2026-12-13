@@ -29,7 +29,7 @@ const SCHEMA = {
           name: { type: 'string', description: 'Plain everyday name. If it is one of the known pantry items, use that exact name.' },
           qty: { type: 'integer', description: 'How many units or packages. 1 for things sold by weight.' },
           price: { type: 'number', description: 'Price paid for this line after any discount on it' },
-          track: { type: 'boolean', description: 'true for food, drinks and household supplies worth keeping count of at home; false for one-off things like a gift card, bag fee, or a toy' },
+          track: { type: 'boolean', description: 'true only for things used up and restocked regularly: food, drinks, pet food and treats, paper towels, soap, cleaning supplies. false for things bought now and then and kept, like a pet warmer, clothes, a toy, a tool, decor, a gift card, or a bag fee' },
           where: { type: 'string', enum: WHERE, description: 'Where it is kept at home' },
         },
       },
