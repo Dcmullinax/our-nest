@@ -5,6 +5,7 @@ html = (root / 'src/app.src.html').read_text()
 data = (root / 'src/data-view.js').read_text()
 season = (root / 'src/season.js').read_text()
 receipt = (root / 'src/receipt.js').read_text()
+photos = (root / 'src/photos.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -45,7 +46,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + photos + "\n/* TV rotation and clock */")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
@@ -58,7 +59,24 @@ rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     ".rchead{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.rchead label{display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)}.rchead .full{grid-column:1/-1}.rchead input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink);font:500 16px var(--f-body);width:100%;box-sizing:border-box}"
     ".rcrow .rcname{width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px;background:var(--surface);font-weight:600}"
     ""
-    ".rcrow.done .rcname{text-decoration:line-through;opacity:.6}.rcard .chips{align-items:center}\n</style>")
+    ".rcrow.done .rcname{text-decoration:line-through;opacity:.6}.rcard .chips{align-items:center}"
+    ".phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}"
+    ".ph{position:relative;margin:0;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--line)}"
+    ".ph img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}"
+    ".ph button.x{position:absolute;top:4px;right:4px;min-width:36px;min-height:36px;background:rgba(0,0,0,.55);color:#fff;font-size:20px}"
+    ".ph figcaption{position:absolute;left:6px;bottom:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.45);border-radius:99px;padding:1px 7px}"
+    ".ph.ask img{opacity:.45}.phask{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center}"
+    ".phask button{min-width:84px}.phask .danger{background:#C2362B;border-color:#C2362B;color:#fff}"
+    "\n</style>")
+
+# TV photos screen (src/photos.js): ways in, and the TV's empty message
+rep('<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>',
+    '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="photos">TV photos</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
+rep("'<p style=\"margin-top:12px\"><button data-act=\"tab\" data-t=\"dates\">Manage dates and events</button></p>'};",
+    "'<p style=\"margin-top:12px\" class=\"chips\"><button data-act=\"tab\" data-t=\"photos\">Add or remove TV photos</button><button data-act=\"tab\" data-t=\"dates\">Manage dates and events</button></p>'};")
+rep("'<div class=\"empty\">Add photos to your Drive folder and they show up here.</div>'",
+    "'<div class=\"empty\">Add photos on the TV photos screen and they show up here.</div>'")
+rep("var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];", "var slides=[];")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
 (root / 'lib/page.js').write_text(out)
