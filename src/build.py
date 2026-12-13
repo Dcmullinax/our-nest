@@ -49,6 +49,7 @@ rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></di
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
 rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n/* TV rotation and clock */")
+rep("\n  LAST=S;", "\n  LAST=S;nestVersion(S);")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("Staples you buy in bulk just track Have, Low or Out.</p>",
     "Staples you buy in bulk just track Have, Low or Out.</p>"
