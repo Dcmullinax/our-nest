@@ -1,7 +1,6 @@
 // Reads a photo of a grocery receipt with Claude and returns the items for the review screen.
 // Nothing is saved here: the app shows what was found, and only what Christina or Danny confirms is saved.
-// Calls Claude through Vercel AI Gateway: AI_GATEWAY_API_KEY in the Vercel environment (it has its own monthly budget),
-// or else the project's Vercel OIDC token, which AI Gateway also accepts.
+// Calls the Claude API directly with ANTHROPIC_API_KEY from the Vercel environment (an Anthropic Console key).
 const Anthropic = require('@anthropic-ai/sdk');
 const S = require('../lib/server');
 
@@ -45,8 +44,7 @@ module.exports = async (req, res) => {
   S.noStore(res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!S.signedIn(req)) return res.status(401).json({ error: 'signed out' });
-  const apiKey = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
-  if (!apiKey) return res.status(503).json({ error: 'The receipt reader is not set up yet.' });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The receipt reader is not set up yet.' });
 
   let body;
   try { body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {}); } catch (e) { body = {}; }
@@ -71,9 +69,9 @@ module.exports = async (req, res) => {
     'Stores they usually use: ' + (stores.join(', ') || 'any') + '. If it is one of these, use that spelling.';
 
   try {
-    const client = new Anthropic({ apiKey, baseURL: 'https://ai-gateway.vercel.sh' });
+    const client = new Anthropic();
     const msg = await client.messages.create({
-      model: 'anthropic/claude-opus-5.5',
+      model: 'claude-opus-5-5',
       max_tokens: 16000,
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [{
@@ -94,9 +92,9 @@ module.exports = async (req, res) => {
     res.status(200).json({ result: out });
   } catch (e) {
     console.error(e);
-    if (e instanceof Anthropic.AuthenticationError) return res.status(503).json({ error: 'The receipt reader key is not working. Check AI_GATEWAY_API_KEY in Vercel.' });
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return res.status(503).json({ error: 'The receipt reader key is not working. Check ANTHROPIC_API_KEY in Vercel.' });
     if (e instanceof Anthropic.RateLimitError) return res.status(503).json({ error: 'The receipt reader is busy. Try again in a minute.' });
-    if (e instanceof Anthropic.APIError && (e.status === 402 || e.status === 403)) return res.status(503).json({ error: 'The receipt reader has used its monthly budget. Raise it in Vercel, AI Gateway, API Keys.' });
+    if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message)) return res.status(503).json({ error: 'The receipt reader is out of credit. Add some at console.anthropic.com, under Billing.' });
     res.status(500).json({ error: 'Could not read that receipt. Try again.' });
   }
 };
