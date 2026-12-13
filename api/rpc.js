@@ -1,7 +1,9 @@
 // The app's one data endpoint: {fn:'getState'} or {fn:'applyOps', arg:[...ops]},
-// plus notes between Christina and Danny: sendMessage {text}, seenMessages {ids}, and iam {who} (see below).
+// plus notes between Christina and Danny: sendMessage {text}, seenMessages {ids}, and iam {who} (see below),
+// and phone alerts: pushSave {sub, prefs}, pushPrefs {id, prefs}, pushOff {id}, pushTest {id}.
 const crypto = require('crypto');
 const S = require('../lib/server');
+const P = require('../lib/push');
 
 const OTHER = { danny: 'christina', christina: 'danny' };
 
@@ -17,7 +19,7 @@ module.exports = async (req, res) => {
     if (body.fn === 'applyOps') {
       if (!Array.isArray(arg) || arg.length > 2000) return res.status(400).json({ error: 'bad ops' });
       // Notes only change through sendMessage / seenMessages, so nobody can read or fake someone else's.
-      if (arg.some((o) => !o || o.tab === 'Messages')) return res.status(400).json({ error: 'bad ops' });
+      if (arg.some((o) => !o || o.tab === 'Messages' || o.tab === 'Push')) return res.status(400).json({ error: 'bad ops' });
       base = await S.rpc('nest_apply', { p_ops: arg });
     } else if (body.fn === 'sendMessage') {
       if (!who) return res.status(403).json({ error: 'Pick who you are first' });
@@ -28,6 +30,7 @@ module.exports = async (req, res) => {
       const old = ((await S.rpc('nest_state')).Messages || []).filter((m) => S.noteGone(m)).slice(0, 200)
         .map((m) => ({ t: 'del', tab: 'Messages', key: m.id }));
       base = await S.rpc('nest_apply', { p_ops: old.concat([{ t: 'upsert', tab: 'Messages', row }]) });
+      await P.noteAlert(base, OTHER[who], who);
     } else if (body.fn === 'seenMessages') {
       if (!who) return res.status(403).json({ error: 'Pick who you are first' });
       const ids = new Set((Array.isArray(arg && arg.ids) ? arg.ids : []).map(String).slice(0, 50));
@@ -42,6 +45,19 @@ module.exports = async (req, res) => {
       if (me.who || (arg && arg.who) !== 'danny') return res.status(403).json({ error: 'not allowed' });
       who = 'danny';
       S.setSession(res, who);
+    } else if (/^push(Save|Prefs|Off|Test)$/.test(body.fn)) {
+      // Phone alerts for this person's own phones.
+      if (!who) return res.status(403).json({ error: 'Pick who you are first' });
+      const a = arg || {};
+      if (body.fn === 'pushSave') { const r = await P.save(who, a.sub, a.prefs); base = r.base; }
+      else if (body.fn === 'pushPrefs') base = await P.setPrefs(who, String(a.id || ''), a.prefs);
+      else if (body.fn === 'pushOff') base = await P.remove(who, String(a.id || ''));
+      else {
+        base = await S.rpc('nest_state');
+        const mine = P.rows(base).filter((r) => r.who === who && r.id === String(a.id || ''));
+        const n = await P.send(mine, { title: 'Our Nest', body: 'Alerts are on for this phone 🎉', tag: 'test', url: '/' });
+        if (!n) return res.status(502).json({ error: 'Could not reach this phone' });
+      }
     } else if (body.fn !== 'getState') {
       return res.status(400).json({ error: 'unknown call' });
     }

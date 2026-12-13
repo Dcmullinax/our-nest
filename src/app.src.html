@@ -309,6 +309,7 @@ function load(S){
   var np=S.photos||[];if(np.join()!==photos.join()){photos=np;photoOrder=photos.slice().sort(function(){return Math.random()-.5});photoIx=-1}
   if(/^(auto|midnight|daylight)$/.test(settings.tvTheme||''))ui.tv=settings.tvTheme;
   me=NAMES[S.me]?S.me:'';
+  pushMine=Array.isArray(S.myPush)?S.myPush:[];VAPID=S.vapid||'';
   notes=(S.Messages||[]).filter(function(m){return NAMES[m.from]&&NAMES[m.to]});
   setTimeout(showNotes,0);
 }
@@ -489,7 +490,7 @@ setup+
 (low.length?'<div class="card"><h3>Running low</h3><div class="chips">'+low.map(function(m){var q=pantry[m.n]||0;return '<button class="chip add" data-act="addn" data-n="'+h(m.n)+'">'+h(m.n)+' <span class="tag '+(q?'low':'out')+'">'+(q?'LOW':'OUT')+'</span></button>'}).join('')+'</div><p class="muted" style="margin:8px 0 0">Tap to add to the grocery list.</p></div>':'')+
 (daily.length?'<div class="card"><h3>Chores today</h3><ul class="rows">'+daily.map(function(c){var d=choreDone(c);return '<li class="row'+(d?' done':'')+'"><label class="chk"><input type="checkbox" data-act="chore" data-id="'+h(c.id)+'"'+(d?' checked':'')+'><span class="name">'+h(c.n)+'</span></label></li>'}).join('')+'</ul><p class="muted" style="margin:8px 0 0">'+wl+' weekly and '+ml+' monthly still open. <button class="sm" data-act="tab" data-t="chores">All chores</button></p></div>':'')+
 (gl?'<div class="card"><h3>Goals</h3>'+gl+'</div>':'')+
-'<div class="chips"><button data-act="tab" data-t="dates">Dates and upkeep</button><button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>'};
+'<div class="chips"><button data-act="tab" data-t="dates">Dates and upkeep</button><button data-act="tab" data-t="alerts">Phone alerts</button><button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>'};
 
 views.groceries=function(){
 var f=ui.store,items=list.filter(function(i){return f==='All'||i.s===f});
@@ -605,6 +606,33 @@ return '<h2>Dates and upkeep</h2><datalist id="petl">'+pets().map(function(x){re
 '<form class="inline" data-form="petcare">'+lbl('Pet','<input id="pc-p" list="petl" required autocomplete="off" style="width:120px" value="'+h(pk.p||'')+'">')+lbl('What','<input id="pc-n" required autocomplete="off" value="'+h(pk.n||'')+'" placeholder="e.g. Bag of food">',1)+lbl(pk.n&&/food|bag/i.test(pk.n)?'Lasts about':'Every','<input id="pc-m" type="number" min="1" inputmode="numeric" value="'+(pk.m||4)+'" style="width:70px">')+lbl('&nbsp;','<select id="pc-u">'+['days','weeks','months'].map(function(x){return '<option'+(x===(pk.u||'weeks')?' selected':'')+'>'+x+'</option>'}).join('')+'</select>')+lbl(pk.n&&/food|bag/i.test(pk.n)?'Opened':'Last done','<input id="pc-l" type="date" value="'+iso(today)+'">')+'<button class="primary">Add</button></form></div></details></div>'+
 '<h3>Trash days</h3><div class="card"><div class="chips">'+dnames.map(function(n,i){var on=trashDays.indexOf(i)>-1;return '<button class="chip'+(on?' on':'')+'" data-act="trash" data-d="'+i+'" aria-pressed="'+on+'">'+n+'</button>'}).join('')+'</div><p class="muted" style="margin:8px 0 0">A big alert shows on the morning of trash day.</p></div>'+
 '<h3>Home upkeep</h3><div class="card"><ul class="rows">'+(home.map(upRowHTML).join('')||'<li class="row muted">Nothing yet.</li>')+'</ul><details style="margin:10px 0 0"><summary>Add an upkeep task</summary><div class="body"><form class="inline" data-form="upkeep"><label class="grow">Task<input id="u-n" required placeholder="Change the water filter"></label><label>Every (months)<input id="u-m" type="number" min="1" value="6" style="width:90px"></label><label>Last done<input id="u-l" type="date"></label><button class="primary">Add</button></form></div></details></div>'};
+/* ---------- phone alerts (Web Push from the Home Screen app) ---------- */
+var pushMine=[],VAPID='',DEFPREFS={trash:true,bills:true,pets:true,upkeep:true,birthdays:true,notes:true};
+function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function b64u(x){var b=atob((x+'==='.slice((x.length+3)%4)).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function subHash(ep){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(ep)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('').slice(0,24)})}
+function pushCheck(){var done=function(o){ui.push=o;render()};
+  if(isIOS()&&!standalone())return done({st:'install'});
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return done({st:'no'});
+  if(Notification.permission==='denied')return done({st:'denied'});
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sb){if(!sb)return done({st:'off'});return subHash(sb.endpoint).then(function(id){done({st:pushMine.some(function(x){return x.id===id})?'on':'off',id:id})})}).catch(function(){done({st:'no'})})}
+function pushPrefs(){var P=ui.push||{},m=P.st==='on'&&pushMine.filter(function(x){return x.id===P.id})[0];return Object.assign({},DEFPREFS,m?m.prefs:(ui.pprefs||{}))}
+function pushOn(){if(!VAPID){toast('Alerts are not switched on for Our Nest yet.');return}ui.push={st:'busy'};
+  Notification.requestPermission().then(function(perm){if(perm!=='granted'){ui.push={st:perm==='denied'?'denied':'off'};render();return}
+    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(sb){return sb||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)})})}).then(function(sb){var j=sb.toJSON();
+      ncall('pushSave',{sub:{endpoint:j.endpoint,keys:j.keys},prefs:pushPrefs()},function(ok){if(ok){toast('Alerts are on for this phone');pushCheck()}else{ui.push={st:'off'};render()}})})}).catch(function(){toast('Could not turn on alerts. Try again.');ui.push={st:'off'};render()})}
+views.alerts=function(){var P=ui.push;if(!P){ui.push={st:'?'};setTimeout(pushCheck,0);P=ui.push}
+  var cur=pushPrefs(),labels=[['trash','Trash day'],['bills','Bills and renewals'],['pets','Pet care'],['upkeep','Home upkeep'],['birthdays','Birthdays'],['notes','Notes from '+(me?NAMES[OTHER[me]]:'each other')]];
+  var chips='<div class="chips" role="group" aria-label="What to send" style="margin:10px 0 14px">'+labels.map(function(l){var on=cur[l[0]]!==false;return '<button class="chip'+(on?' on':'')+'" data-act="ppref" data-k="'+l[0]+'" aria-pressed="'+on+'">'+h(l[1])+'</button>'}).join('')+'</div>',b;
+  if(!me)b='<p style="margin:0 0 10px">First, pick who is using this phone, so alerts go to the right person.</p><button class="primary" data-act="tab" data-t="today">Go to Today</button>';
+  else if(P.st==='install')b='<p style="margin:0 0 8px"><b>On iPhone, alerts only work from the Home Screen.</b></p><ol style="margin:0;padding-left:20px;line-height:1.6"><li>In Safari, tap the Share button (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Our Nest from the new icon and come back to this page.</li></ol><p class="muted" style="margin:8px 0 0">Needs iOS 16.4 or newer.</p>';
+  else if(P.st==='no')b='<p style="margin:0">This browser can’t show alerts. On Android, use Chrome. On iPhone, add Our Nest to the Home Screen first.</p>';
+  else if(P.st==='denied')b='<p style="margin:0">Alerts are blocked for Our Nest on this phone. On iPhone: Settings, then Notifications, then Our Nest, then Allow. On Android: tap the lock next to the address, then Notifications, then Allow. Then come back here.</p>';
+  else if(P.st==='off')b='<p style="margin:0">Get a nudge on this phone. Pick what you want:</p>'+chips+'<button class="primary" data-act="pushon">Turn on alerts</button>';
+  else if(P.st==='on')b='<p style="margin:0"><b>Alerts are on for this phone.</b> Tap to change what you get:</p>'+chips+'<div style="display:flex;gap:8px;flex-wrap:wrap"><button data-act="pushtest">Send a test</button><button data-act="pushoff">Turn off</button></div>';
+  else b='<p class="muted" style="margin:0">Checking this phone…</p>';
+  return '<h2>Phone alerts</h2><div class="card">'+b+'</div><p class="muted">Notes come right away. Everything else comes together in one alert at 7 AM: trash day, bills due in 3 days or today (and if late), pet care, upkeep due, and birthdays. Each phone keeps its own choices.</p>'};
 /* ---------- notes between Christina and Danny ---------- */
 function ncall(fn,arg,done){if(typeof window.nestCall!=='function')return;window.nestCall(fn,arg).then(function(S){load(S);render();done&&done(true)},function(){toast('Could not send that. Check your connection and try again.');done&&done(false)})}
 function unseenFor(w){return notes.filter(function(m){return m.to===w&&!m.seen})}
@@ -713,6 +741,10 @@ gp:function(d){bumpGoal(byId(goals,d.id))},
 rmgoal:function(d){goals=goals.filter(function(x){return String(x.id)!==String(d.id)});op({t:'del',tab:'Goals',key:d.id})},
 per:function(d){var g=byId(goals,d.id);if(!g)return;g.per=g.per==='week'?'month':'week';op({t:'upsert',tab:'Goals',row:goalRow(g)})},
 tv:function(d){ui.tv=d.t;op({t:'upsert',tab:'Settings',row:{key:'tvTheme',value:d.t}})},
+pushon:function(){pushOn()},
+ppref:function(d){var c=pushPrefs();c[d.k]=c[d.k]===false;var P=ui.push||{};if(P.st==='on')ncall('pushPrefs',{id:P.id,prefs:c});else ui.pprefs=c},
+pushtest:function(){var P=ui.push||{};if(!P.id)return;window.nestCall('pushTest',{id:P.id}).then(function(){toast('Sent. It should pop up in a few seconds.')},function(){toast('Could not reach this phone. Try turning alerts off and on.')})},
+pushoff:function(){var P=ui.push||{};if(!P.id)return;navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sb){return sb&&sb.unsubscribe()}).catch(function(){});ncall('pushOff',{id:P.id},function(){ui.push={st:'off'};render();toast('Alerts are off for this phone')})},
 paid:function(d){var e=byId(events,d.id);if(!e)return;var t=billDue(e);if(t==null)return;e.paid=t;op({t:'set',tab:'Events',key:e.id,col:'paid',value:iso(t)});toast(e.n+' marked paid')},
 ekind:function(d){ui.ekind=d.k},
 pcpick:function(d){var x=PETPICK[+d.i];if(!x)return;var p=$('#pc-p');ui.pc={n:x[0],m:x[1],u:x[2],p:p?p.value:''}},
@@ -769,7 +801,7 @@ setInterval(function(){var box=$('#tvbox');if(!box)return;var c=$('#tvClock'),n=
 
 /* start */
 load(BOOT);
-if(START_VIEW==='tv'){document.body.classList.add('tvmode');ui.tab='tvfull'}else if(views[START_VIEW])ui.tab=START_VIEW;
+if(START_VIEW==='tv'){document.body.classList.add('tvmode');ui.tab='tvfull'}else{if(views[START_VIEW])ui.tab=START_VIEW;if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){})}
 render();
 setTimeout(nextPhoto,500);
 })();
