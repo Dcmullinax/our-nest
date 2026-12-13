@@ -94,7 +94,8 @@ details>.body{padding:12px 14px;background:var(--surface);border:1px solid var(-
 .day b{font:600 13px var(--f-mono)}
 .day select{width:100%}
 .day{align-items:start}.day>b{padding-top:12px}
-.slots{display:grid;gap:6px}
+@media (max-width:480px){.day{grid-template-columns:1fr;gap:6px}.day>b{padding-top:2px}}
+.slots{display:grid;gap:6px}.addslots{gap:5px}.addslots .chip{min-height:38px;padding:6px 9px;font-size:13.5px;color:var(--accent);background:var(--surface)}.addslots .chip.on{background:var(--accent);color:var(--accent-ink)}
 .day .slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;text-align:left;width:100%;min-height:42px;padding:8px 14px;border-radius:16px;background:var(--surface)}
 .slot small{font:600 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;width:72px;flex:none}
 .slot span{flex:1;font-weight:600;min-width:0}
@@ -407,6 +408,9 @@ function setStage(k,m,st,made,froze){var p=pv(slotGet(k,m));if(!atHome(p.base))r
 function stageText(p){return p.st==='eaten'?'✓ Eaten':p.st==='cooked'?'Cooked'+(p.made?' · '+p.made+' made':'')+(p.froze?', '+p.froze+' frozen':''):''}
 function ateBtn(){var v=tonight();if(!atHome(v))return '';if(dinnerDone())return '<div class="muted" style="margin-top:6px">✓ Eaten. Counted as a dinner at home</div>';return '<div class="acts" style="margin-top:8px"><button class="sm primary" data-act="dst" data-k="'+iso(today)+'|d" data-s="eaten">We ate at home</button></div>'}
 function lunchLine(){var t=iso(today),hr=new Date().getHours();return MEALS.slice(0,2).map(function(x){var v=mealMap(x[0])[t];if(!v||(x[0]==='b'&&hr>=11))return '';return '<div class="muted" style="margin-top:6px">'+x[1]+': <b>'+h(planLabel(v))+'</b>'+(planNote(v)?' · '+h(planNote(v)):'')+'</div>'}).join('')}
+/* Planned meals get a full row; unplanned ones share one compact line of "+ Breakfast", "+ Lunch", "+ Dinner" chips. */
+function slotsHTML(k){var full='',empty='';['b','l','d'].forEach(function(m){if(slotGet(k,m))full+=slotBtn(k,m);else{var on=ui.dpick===k+'|'+m;empty+='<button class="chip addslot'+(on?' on':'')+'" data-act="dpick" data-k="'+k+'|'+m+'" aria-expanded="'+on+'">+ '+mealName(m)+'</button>'}});
+  return full+(empty?'<div class="chips addslots">'+empty+'</div>':'')}
 function slotBtn(k,m){var v=slotGet(k,m),p=pv(v),on=ui.dpick===k+'|'+m,sub=[p.w?'Just '+p.w:'',p.note,stageText(p)].filter(Boolean).join(' · ');
   return '<button class="slot'+(v?'':' empty')+(on?' on':'')+(p.st==='eaten'?' done':'')+'" data-act="dpick" data-k="'+k+'|'+m+'" aria-expanded="'+on+'"><small>'+mealName(m)+'</small><span>'+h(v?pLabel(p):'+ Add')+'</span>'+(sub?'<em>'+h(sub)+'</em>':'')+'</button>'}
 function pickerHTML(k,m){var v=slotGet(k,m),p=pv(v),km=k+'|'+m,chip=function(val,lab){return '<button class="chip'+(p.base===val?' on':'')+'" data-act="dset" data-k="'+km+'" data-v="'+h(val)+'">'+h(lab)+'</button>'};
@@ -508,7 +512,7 @@ if(tv)b='<div class="banner ok"><strong>Tonight:</strong> '+h(planLabel(tv))+(pl
 else if(pt)b='<div class="banner"><strong>Nothing planned tonight.</strong> You have '+pt+' prepped meals on hand.</div>';
 else b='<div class="banner warn"><strong>No dinner tonight.</strong> Nothing planned and no prepped meals left.</div>';
 var days=[0,1,2,3,4,5,6].map(function(i){var t=addDays(wk,i),k=iso(t),open=ui.dpick&&ui.dpick.indexOf(k+'|')===0;
-return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotBtn(k,'b')+slotBtn(k,'l')+slotBtn(k,'d')+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
+return '<div class="day'+(k===iso(today)?' today':'')+'"><b>'+dnames[i]+' '+new Date(t).getDate()+'</b><div class="slots">'+slotsHTML(k)+'</div></div>'+(open?pickerHTML(k,ui.dpick.slice(-1)):'')}).join('');
 var wkc='<div class="chips" style="margin-bottom:8px" role="group" aria-label="Which week">'+[[0,'This week'],[1,'Next week']].map(function(w){return '<button class="chip'+((ui.wkOff||0)===w[0]?' on':'')+'" data-act="wk" data-w="'+w[0]+'" aria-pressed="'+((ui.wkOff||0)===w[0])+'">'+w[1]+'</button>'}).join('')+'</div>';
 return '<h2>Meals</h2>'+subnav()+b+'<div class="card"><h3>Plan the week</h3>'+wkc+'<p class="muted" style="margin:0 0 6px">Tap a meal to plan it, move it, or mark it cooked and eaten. Type anything, like sandwiches.</p>'+days+'<div class="acts" style="margin-top:12px"><button data-act="wkshop">Shop for this week\'s recipes</button></div></div>'+
 '<div class="card"><h3>Prepped meals on hand</h3><ul class="rows">'+(prepped.map(function(p){return '<li class="row"><span class="name">'+h(p.n)+' <small>'+h(p.where)+'</small></span><span class="count"><button data-act="ppm" data-n="'+h(p.n)+'" data-d="-1" aria-label="Ate one '+h(p.n)+'">−</button><span>'+p.q+'</span><button data-act="ppm" data-n="'+h(p.n)+'" data-d="1" aria-label="Added one '+h(p.n)+'">+</button></span></li>'}).join('')||'<li class="row muted">None right now.</li>')+'</ul>'+
