@@ -36,6 +36,17 @@ const SCHEMA = {
   },
 };
 
+// Light brake on runaway scans (each one costs money): at most 20 an hour per server instance.
+// A real household scans a few receipts a week, so this never gets in the way.
+const scans = [];
+function tooManyScans() {
+  const now = Date.now();
+  while (scans.length && now - scans[0] > 60 * 60e3) scans.shift();
+  if (scans.length >= 20) return true;
+  scans.push(now);
+  return false;
+}
+
 function clean(list, n) {
   return (Array.isArray(list) ? list : []).map((x) => String(x || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 80)).filter(Boolean).slice(0, n);
 }
@@ -45,6 +56,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!S.signedIn(req)) return res.status(401).json({ error: 'signed out' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The receipt reader is not set up yet.' });
+  if (tooManyScans()) return res.status(429).json({ error: 'That is a lot of receipts at once. Try again in an hour.' });
 
   let body;
   try { body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {}); } catch (e) { body = {}; }
