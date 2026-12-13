@@ -3,6 +3,7 @@ import json, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 html = (root / 'src/app.src.html').read_text()
 data = (root / 'src/data-view.js').read_text()
+season = (root / 'src/season.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -29,7 +30,7 @@ window.google={script:{run:mk(null,null)}};
 
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-    '<meta name="theme-color" content="#1D5FD6">\n'
+    '<meta name="theme-color" content="#E4EDFF">\n'
     '<link rel="icon" href="/favicon-32.png">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
     '<link rel="manifest" href="/manifest.webmanifest">\n'
     '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'
@@ -42,7 +43,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n/* TV rotation and clock */")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
 (root / 'lib/page.js').write_text(out)
