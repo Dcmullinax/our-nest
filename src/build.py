@@ -51,10 +51,13 @@ rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
     ".filebtn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:99px;padding:10px 18px;min-height:44px}"
     ".filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}.filebtn.off{opacity:.55;pointer-events:none}"
-    ".rcrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0}.rcrow .chk{padding-top:8px}.rcrow .count{padding-top:0}"
+    ".rcrow{display:block;padding:12px 0}.rctop{display:flex;gap:10px;align-items:center}.rctop .rcname{flex:1;min-width:0}"
+    ".rcmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px}.rcmeta small{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    ".rcprice{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:14px;flex:none}.rcprice input{width:72px;min-height:34px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--surface);font-size:15px}"
+    ".rcpick{gap:6px}.rcpick .chip{min-height:36px;padding:6px 11px;font-size:13.5px}.rcnote{margin-top:6px;font-size:13.5px;color:var(--muted)}.rcnote .tag{margin-left:4px}"
     ".rchead{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.rchead label{display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted)}.rchead .full{grid-column:1/-1}.rchead input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink);font:500 16px var(--f-body);width:100%;box-sizing:border-box}"
-    ".rcrow .name{min-width:0}.rcrow .rcname{width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px;background:var(--surface);font-weight:600}"
-    ".rcrow .name small{display:block;margin-top:3px}.rcrow select{min-height:36px;border-radius:99px;padding:4px 10px;border:1px solid var(--line);background:var(--surface)}"
+    ".rcrow .rcname{width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px;background:var(--surface);font-weight:600}"
+    ""
     ".rcrow.done .rcname{text-decoration:line-through;opacity:.6}.rcard .chips{align-items:center}\n</style>")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
