@@ -115,3 +115,10 @@ bcsave:function(){var b=ui.bc;if(!b)return;var n=cap(String(b.name||'').trim());
 F.bcnum=function(){var b=ui.bc,v=($('#bc-num')||{}).value||'';v=v.replace(/\D/g,'');if(!b)return;if(v.length<6){b.msg='That looks too short. Barcodes have 8 to 13 numbers.';bcDraw();return}b.msg='';bcFound(v)};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#bc')){bcClose();render()}});
 document.addEventListener('visibilitychange',function(){var b=ui.bc;if(!b)return;if(document.visibilityState==='hidden'){bcStop();if(b.st==='scan')b.st='start'}else if(b.st==='start')bcStart()});
+
+/* A phone that keeps the app open (home-screen app, or a tab left open) quietly reloads once a new version is live,
+   at a moment when nothing is being typed or scanned, so new features show up without closing the app. */
+var BUILD0=null;
+function nestVersion(S){var b=S&&S.build;if(!b)return;if(BUILD0==null){BUILD0=b;return}if(b===BUILD0)return;
+  var a=document.activeElement,busy=ui.rc||ui.bc||ui.rcBusy||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(typeof pending!=='undefined'&&pending)||Q.length;
+  if(!busy)location.reload()}
