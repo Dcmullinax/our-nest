@@ -102,7 +102,9 @@ details>.body{padding:12px 14px;background:var(--surface);border:1px solid var(-
 .slot.empty span{color:var(--accent);font-weight:500}
 .slot em{width:100%;font-style:normal;color:var(--muted);font-size:13px;padding-left:82px}
 .day .slot.done span{color:var(--muted)}
-.pick details.fz{margin:12px 0 0}.pick details.fz>summary{padding:10px 14px;font-size:14px;box-shadow:none}.pick details.fz[open]>summary{margin-bottom:8px;border-radius:26px}
+.pick details.fz{margin:12px 0 0}
+.card details.flat{margin:10px 0 0}.card details.flat>summary,.card details.flat>.body{border:0;border-radius:0;padding-left:0;padding-right:0;box-shadow:none;background:none}.card details.flat>summary{border-top:1px solid var(--line);padding-top:12px}
+form.inline .oneoff{flex-direction:row;align-items:center;gap:8px;flex:1 0 100%;font:400 14px var(--f-body);color:var(--muted)}.pick details.fz>summary{padding:10px 14px;font-size:14px;box-shadow:none}.pick details.fz[open]>summary{margin-bottom:8px;border-radius:26px}
 .day .slot.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .pick{margin:2px 0 10px;padding:14px;border-radius:20px;background:var(--accent-soft)}
 .pick h5{margin:14px 0 6px;font:600 12px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -469,8 +471,8 @@ return '<h3>'+h(st)+'</h3><div class="card"><ul class="rows">'+a.map(function(i)
 var low=lowList();
 var us=usual.filter(function(n){return !list.some(function(i){return i.n.toLowerCase()===n.toLowerCase()&&!i.b})});
 return '<h2>Groceries</h2><div class="chips scrollx" style="margin-bottom:12px">'+['All'].concat(stores).map(function(s){return '<button class="chip'+(f===s?' on':'')+'" data-act="store" data-s="'+s+'">'+s+'</button>'}).join('')+'</div>'+
-'<div class="card"><form class="inline" data-form="additem"><label class="grow">Item<input id="gi-n" list="ml" required autocomplete="off" placeholder="Pick or type a new one"></label><label>Qty<input id="gi-q" type="number" min="1" value="1" style="width:70px"></label><label>Store<select id="gi-s"><option value="">Usual store</option>'+opts('',stores)+'</select></label><button class="primary">Add</button></form></div>'+
-'<div class="card"><h3>Something else?</h3><p class="muted" style="margin:-4px 0 10px">For one-off things like a bottle scrub. They stay off the pantry.</p><form class="inline" data-form="addmisc"><label class="grow">Need to get<input id="mi-n" required autocomplete="off" placeholder="e.g. bottle scrub" value="'+h(ui.mtext||'')+'"></label><button class="primary">Add</button></form><div class="chips" style="margin-top:10px" role="group" aria-label="Store">'+stores.map(function(st){return '<button class="chip'+(ui.mstore===st?' on':'')+'" data-act="mstore" data-s="'+st+'" aria-pressed="'+(ui.mstore===st)+'">'+st+'</button>'}).join('')+'</div></div>'+
+'<div class="card"><h3>Add to the list</h3><form class="inline" data-form="additem"><label class="grow">Item<input id="gi-n" list="ml" required autocomplete="off" placeholder="Pick or type a new one"></label><label>Qty<input id="gi-q" type="number" min="1" value="1" style="width:70px"></label><label>Store<select id="gi-s"><option value="">Usual store</option>'+opts('',stores)+'</select></label>'+
+'<label class="chk oneoff"><input type="checkbox" id="gi-o"'+(ui.oneoff?' checked':'')+' data-ui="oneoff"><span>One-off, like a bottle scrub. Keep it off the pantry.</span></label><button class="primary">Add</button></form></div>'+
 body+
 (list.some(function(i){return i.b})?'<div class="chips" style="margin:6px 0 14px"><button data-act="clear">Clear bought items</button></div>':'')+
 (low.length?'<h3>Low or out in the pantry</h3><div class="chips">'+low.map(function(m){return '<button class="chip add" data-act="addn" data-n="'+h(m.n)+'">'+h(m.n)+' <small>('+(m.c==='Staples'?stLabel(pantry[m.n]||0).toLowerCase():(pantry[m.n]||0)+' left')+')</small></button>'}).join('')+'</div>':'')+
@@ -680,7 +682,7 @@ var F={
 note:function(){var t=$('#note-t'),v=t?t.value.trim():'';if(!v)return;var b=document.querySelector('[data-form="note"] button');if(b)b.disabled=true;
   ncall('sendMessage',{text:v},function(ok){if(ok){ui.noteText='';var x=$('#note-t');if(x)x.value='';toast('Sent to '+NAMES[OTHER[me]])}else{var y=document.querySelector('[data-form="note"] button');if(y)y.disabled=false}})},
 addmisc:function(){var n=$('#mi-n').value;ui.mtext='';if(!n.trim())return;addMisc(n,ui.mstore)},
-additem:function(){var n=$('#gi-n').value;if(!n.trim())return;addList(n,$('#gi-q').value,$('#gi-s').value||null);toast(cap(n)+' added')},
+additem:function(){var n=$('#gi-n').value;if(!n.trim())return;if($('#gi-o')&&$('#gi-o').checked){addMisc(n,$('#gi-s').value||'Anywhere');ui.oneoff=false;return}addList(n,$('#gi-q').value,$('#gi-s').value||null);toast(cap(n)+' added')},
 newitem:function(){var n=$('#ni-n').value;if(!n.trim())return;if(findM(n)){toast(cap(n)+' is already on the list');return}ensure(n,$('#ni-c').value,$('#ni-s').value);toast(cap(n)+' added to the pantry list')},
 bulk:function(){var c=$('#bulk-c').value,k=0;lines($('#bulk-t').value).forEach(function(x){var n=ensure(x[0],c);bumpCount(n,x[1]);k++});toast('Added '+k+' items to the pantry')},
 recipe:function(){var ing=lines($('#rc-i').value).map(function(x){return [ensure(x[0]),x[1]]});var r={id:nid(),n:cap($('#rc-n').value),note:$('#rc-d').value||'',ing:ing,last:null};recipes.push(r);op({t:'upsert',tab:'Recipes',row:{id:r.id,name:r.n,note:r.note,lastCooked:'',ingredients:ing.map(function(x){return x[0]+': '+x[1]}).join('; ')}});ui.rcName='';
