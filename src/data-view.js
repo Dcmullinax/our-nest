@@ -1,5 +1,5 @@
 /* ---------- import a spreadsheet, download a backup ---------- */
-var TABCOLS={Pantry:['item','category','store','count','type','amount'],Grocery:['id','item','qty','store','bought','prev','misc'],Recipes:['id','name','note','lastCooked','ingredients'],Dinners:['date','plan'],Prepped:['name','portions','where'],Chores:['id','name','frequency','doneOn'],Goals:['id','who','name','target','progress','period','periodStart'],Events:['id','date','time','place','who','name','repeat','label'],Upkeep:['id','task','everyMonths','lastDone'],Badges:['name','description','earned'],Settings:['key','value'],Receipts:['id','date','store','total','items','who']};
+var TABCOLS={Pantry:['item','category','store','count','type','amount','added'],Grocery:['id','item','qty','store','bought','prev','misc'],Recipes:['id','name','note','lastCooked','ingredients'],Dinners:['date','plan'],Prepped:['name','portions','where','added'],Chores:['id','name','frequency','doneOn'],Goals:['id','who','name','target','progress','period','periodStart'],Events:['id','date','time','place','who','name','repeat','label'],Upkeep:['id','task','everyMonths','lastDone'],Badges:['name','description','earned'],Settings:['key','value'],Receipts:['id','date','store','total','items','who']};
 var KINDS={groceries:{label:'Groceries',head:['Item','Qty','Store'],ex:[['Milk','1','Aldi'],['Dog food','1','Costco']]},
   pantry:{label:'Pantry & freezer',head:['Amount','Category','Description'],ex:[['2','Chicken','Chicken thighs'],['2 lb','Beef','Ground beef'],['','Vegetables','Steamed broccoli']]},
   events:{label:'Events',head:['Date','Time','Event','Where','Who','Repeat'],ex:[['2027-01-15','18:30','Dinner with friends','Loudon','Both','none']]}};
@@ -62,9 +62,9 @@ ddo:function(){var p=ui.dimp;if(!p)return;var add=0,upd=0,zero=0,seen={};p.loc=u
   p.rows.forEach(function(r){
     if(p.kind==='groceries'){addList(r.n,r.q,r.s||null);add++;return}
     var m=findM(r.n),loc=r.w||p.loc;seen[r.n.toLowerCase()]=1;
-    if(m){m.c=loc;if(r.s)m.s=r.s;m.t=r.t;m.a=r.a;pantry[m.n]=r.k;op({t:'upsert',tab:'Pantry',row:pRow(m)});upd++}
-    else{m={n:r.n,c:loc,s:r.s||'Anywhere',t:r.t,a:r.a};master.push(m);pantry[m.n]=r.k;op({t:'upsert',tab:'Pantry',row:pRow(m)});add++}});
-  if(p.kind==='pantry'&&p.full)master.forEach(function(m){if(m.c===p.loc&&!seen[m.n.toLowerCase()]&&(pantry[m.n]||0)>0){pantry[m.n]=0;m.a='';op({t:'upsert',tab:'Pantry',row:pRow(m)});zero++}});
+    if(m){m.c=loc;if(r.s)m.s=r.s;m.t=r.t;m.a=r.a;if(!(pantry[m.n]>0)&&r.k>0)m.d=today.getTime();if(r.k<=0)m.d=null;pantry[m.n]=r.k;op({t:'upsert',tab:'Pantry',row:pRow(m)});upd++}
+    else{m={n:r.n,c:loc,s:r.s||'Anywhere',t:r.t,a:r.a,d:r.k>0?today.getTime():null};master.push(m);pantry[m.n]=r.k;op({t:'upsert',tab:'Pantry',row:pRow(m)});add++}});
+  if(p.kind==='pantry'&&p.full)master.forEach(function(m){if(m.c===p.loc&&!seen[m.n.toLowerCase()]&&(pantry[m.n]||0)>0){pantry[m.n]=0;m.a='';m.d=null;op({t:'upsert',tab:'Pantry',row:pRow(m)});zero++}});
   ui.dimp=null;ui.dmsg=p.kind==='groceries'?'Added '+add+' items to the grocery list.':'Added '+add+' new items, updated '+upd+(zero?', set '+zero+' used-up items to 0':'')+'.';toast(ui.dmsg)}});
 document.addEventListener('change',function(e){var t=e.target;if(!(t.dataset&&t.dataset.dimport&&t.files&&t.files[0]))return;var f=t.files[0],r=new FileReader(),kind=ui.dkind;
   r.onload=function(){try{var txt=String(r.result),rows=kind==='events'?itemsFromCSV(txt):rowsFromCSV(txt,kind);ui.dimp=rows.length?{kind:kind,name:f.name,rows:rows}:null;ui.dmsg=rows.length?'':'Nothing found in that file. Check the columns.'}catch(x){ui.dimp=null;ui.dmsg='Could not read that file.'}render()};
