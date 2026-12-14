@@ -8,7 +8,7 @@ const tries = new Map(); // light brake on guessing, per server instance
 function tooMany(ip) {
   const now = Date.now(), t = (tries.get(ip) || []).filter((x) => now - x < 15 * 60e3);
   tries.set(ip, t);
-  return t.length >= 20;
+  return t.length >= 60; // a phone retries its whole queue, so leave room
 }
 
 function basic(req) {
@@ -27,14 +27,18 @@ module.exports = async (req, res) => {
   const cred = basic(req);
   const who = cred && W.TIDS[cred.user] ? cred.user : '';
   try {
-    if (!who) throw Object.assign(new Error('no'), { code: 401 });
+    if (!who) { console.log('where: refused, user name', cred ? JSON.stringify(cred.user.slice(0, 20)) : '(no sign-in sent)'); throw Object.assign(new Error('no'), { code: 401 }); }
     const state = await S.rpc('nest_state');
     const row = W.rowFor(state, who);
-    if (!row || !W.yes(row.on) || !S.safeEqual(cred.pass, W.phoneKey(who, row.gen))) throw Object.assign(new Error('no'), { code: 401 });
+    // Phones love to capitalize the first letter or add a space, so case and spaces don't count.
+    const norm = (x) => String(x || '').replace(/\s+/g, '').toLowerCase();
+    const why = !row ? 'no row' : !W.yes(row.on) ? 'sharing off' : !S.safeEqual(norm(cred.pass), norm(W.phoneKey(who, row.gen))) ? 'wrong password' : '';
+    if (why) { console.log('where: refused', who, why, 'len', String(cred.pass || '').length); throw Object.assign(new Error('no'), { code: 401 }); }
     if (W.yes(row.paused)) { res.statusCode = 200; return res.end('[]'); } // paused: politely ignored, nothing kept
     let msg = req.body;
     if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { msg = null; } }
     const set = W.update(row, msg, W.places(state));
+    console.log('where: ok', who, msg && msg._type, set ? 'saved' : 'skipped');
     if (set) {
       const ops = Object.keys(set).map((col) => ({ t: 'set', tab: 'Where', key: who, col, value: set[col] }));
       await S.rpc('nest_apply', { p_ops: ops });
