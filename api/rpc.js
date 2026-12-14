@@ -58,12 +58,11 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'unknown call' });
       }
       base = ops.length ? await S.rpc('nest_apply', { p_ops: ops }) : state;
+      const mine = W.rowFor(base, who); // read before fullState, which trims the Where rows for the page
+      const setup = mine && W.yes(mine.on) ? W.setupFor(who, mine, base, String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^A-Za-z0-9.:-]/g, '') || 'mullinaxnest.vercel.app') : null;
       const out = await S.fullState(base, who);
-      const mine = W.rowFor(base, who);
       // Only the person themselves ever sees their phone password, and only on this screen.
-      if (mine && W.yes(mine.on)) {
-        out.whereSetup = W.setupFor(who, mine, base, String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^A-Za-z0-9.:-]/g, '') || 'mullinaxnest.vercel.app');
-      }
+      if (setup) out.whereSetup = setup;
       return res.status(200).json({ result: out });
     } else if (body.fn === 'iam') {
       // A phone still on the old shared sign-in already proved it knows the house password, which is Danny's.
