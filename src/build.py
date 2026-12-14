@@ -8,6 +8,7 @@ receipt = (root / 'src/receipt.js').read_text()
 barcode = (root / 'src/barcode.js').read_text()
 photos = (root / 'src/photos.js').read_text()
 freezer = (root / 'src/freezer.js').read_text()
+where = (root / 'src/where.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -48,7 +49,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n/* TV rotation and clock */")
 rep("\n  LAST=S;", "\n  LAST=S;nestVersion(S);")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("Staples you buy in bulk just track Have, Low or Out. Tap an item\\'s name to change when it warns you it\\'s low, or move it.</p>",
@@ -85,6 +86,15 @@ rep("'<p style=\"margin-top:12px\"><button data-act=\"tab\" data-t=\"dates\">Man
 rep("'<div class=\"empty\">Add photos to your Drive folder and they show up here.</div>'",
     "'<div class=\"empty\">Add photos on the TV photos screen and they show up here.</div>'")
 rep("var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];", "var slides=[];")
+
+# Where we are (src/where.js): Today card, TV lines, its screen under Today
+rep("var TABPARENT={cook:'dinners',recipes:'dinners',dates:'today',data:'today'};", "var TABPARENT={cook:'dinners',recipes:'dinners',dates:'today',data:'today',where:'today'};")
+rep("+dn+useSoonCard()+noteCard()+wxc+", "+dn+whereCard()+useSoonCard()+noteCard()+wxc+")
+rep("<div class=\"panel\"><h5>At a glance</h5><div>'+preppedTotal()", "<div class=\"panel\"><h5>At a glance</h5>'+tvWhere()+'<div>'+preppedTotal()")
+rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
+    ".wcard .row.dim .name{opacity:.6}.board .panel .ln.dim{opacity:.5}.wsteps{margin:0 0 12px;padding-left:22px}.wsteps li{margin:0 0 8px}"
+    ".wlink{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 22px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}"
+    ".wman{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 10px}.wman dt{color:var(--muted);font:500 13px var(--f-mono)}.wman dd{margin:0;font:600 15px var(--f-mono);word-break:break-all;user-select:all}\n")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
 (root / 'lib/page.js').write_text(out)
