@@ -32,7 +32,13 @@ module.exports = async (req, res) => {
         if (!p) { res.statusCode = 404; return res.end(); }
         return send(res, p, 3600);
       }
-      const p = await S.photoBytes(String(req.query.id || ''), req.query.s === 't');
+      const id = String(req.query.id || '');
+      if (id.startsWith('fr_')) { // a friend's photo from Vandalize (it disappears there after 7 days)
+        const f = await S.friendPhoto(id.slice(3));
+        if (!f) { res.statusCode = 404; return res.end(); }
+        return send(res, f, 86400);
+      }
+      const p = await S.photoBytes(id, req.query.s === 't');
       if (!p) { res.statusCode = 404; return res.end(); }
       return send(res, p, 31536000); // a photo never changes under the same id
     }
