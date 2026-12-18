@@ -9,6 +9,7 @@ barcode = (root / 'src/barcode.js').read_text()
 photos = (root / 'src/photos.js').read_text()
 freezer = (root / 'src/freezer.js').read_text()
 where = (root / 'src/where.js').read_text()
+projects = (root / 'src/projects.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -49,7 +50,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n" + projects + "\n/* TV rotation and clock */")
 rep("\n  LAST=S;", "\n  LAST=S;nestVersion(S);")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("Staples you buy in bulk just track Have, Low or Out. Tap an item\\'s name to change when it warns you it\\'s low, or move it.</p>",
@@ -95,6 +96,21 @@ rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media 
     ".wcard .row.dim .name{opacity:.6}.board .panel .ln.dim{opacity:.5}.wsteps{margin:0 0 12px;padding-left:22px}.wsteps li{margin:0 0 8px}"
     ".wlink{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 22px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}"
     ".wman{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 10px}.wman dt{color:var(--muted);font:500 13px var(--f-mono)}.wman dd{margin:0;font:600 15px var(--f-mono);word-break:break-all;user-select:all}\n")
+
+# Ongoing projects (src/projects.js): Chores tab section, number 1 on the TV
+rep("grp+'<details><summary>Add a chore</summary>", "grp+projectsHTML()+'<details><summary>Add a chore</summary>")
+rep("' daily chores left')+'</div>'+tvUseSoon()+'</div></div></div>'}", "' daily chores left')+'</div>'+tvUseSoon()+tvProject()+'</div></div></div>'}")
+rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
+    ".plist .prow{display:block;padding:10px 0;border-top:1px solid var(--line)}.plist .prow:first-child{border-top:0}"
+    ".ptop{display:flex;align-items:center;gap:10px}.prank{flex:none;width:30px;height:30px;border-radius:99px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700}"
+    ".pname{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;color:var(--ink);padding:4px 0;min-height:44px;border-radius:8px}"
+    ".pname b{font-size:17px}.pname small{color:var(--muted);font-size:13.5px}.pup{font-size:20px;color:var(--accent)}"
+    ".pdet{margin-top:8px;padding:4px 12px 10px;border-radius:12px;background:var(--accent-soft)}.psteps .row{flex-wrap:wrap}.psteps .row:first-child{border-top:0}"
+    ".pdate input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--surface);color:var(--ink);font:500 15px var(--f-body)}"
+    ".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
+    ".pacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.pacts .danger{background:#C2362B;border-color:#C2362B;color:#fff}"
+    ".pwin{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}.pideas{margin-top:10px;gap:6px}.pideas .chip{font-size:13.5px}"
+    ".board .tvproj{margin-top:.5em;padding-top:.5em;border-top:1px solid rgba(127,127,127,.25)}.board .tvproj b{font-weight:700}\n")
 
 out = 'module.exports = { APP_HTML: ' + json.dumps(html) + ' };\n'
 (root / 'lib/page.js').write_text(out)
