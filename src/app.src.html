@@ -38,6 +38,9 @@ ul.rows{list-style:none;margin:0;padding:0}
 .tag.low{background:var(--low-bg);color:var(--low-ink);font-weight:600}
 .tag.out{background:var(--out-bg);color:var(--out-ink);font-weight:600}
 .seg{display:flex;gap:4px}.seg button{min-height:44px;min-width:48px;padding:4px 10px;font-size:14px}
+.psec{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 10px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.psec::before{content:"▸";color:var(--accent);font-size:14px}.psec.open::before{content:"▾"}
+.psec .pt{font-weight:700;font-size:17px;flex:1}.psec .muted{font-size:14px}.psec.open{margin-bottom:8px}.psecb{margin-bottom:16px}
 .seg .on-have{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .seg .on-low{background:var(--low-bg);color:var(--low-ink);border-color:var(--low-bg);font-weight:600}
 .seg .on-out{background:var(--out-bg);color:var(--out-ink);border-color:var(--out-bg);font-weight:600}
@@ -267,7 +270,7 @@ setToday();
 function addDays(t,n){var d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()}
 var fmtD=function(t){return new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
 var dnames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-var cats=['Staples','Pantry','Fridge','Freezer','Pets & home'], stores=['Ingles','Aldi','Costco','Anywhere'];
+var cats=['Fridge','Freezer','Pantry','Spices','Pets & home'], stores=['Ingles','Aldi','Costco','Anywhere'];
 var nid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
 function pad(n){return (n<10?'0':'')+n}
 function iso(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -277,7 +280,7 @@ function yes(v){return /^(yes|true|y|1|x)$/i.test(String(v||'').trim())}
 /* ---------- state (filled from the Google Sheet) ---------- */
 var me='',notes=[],noteShown={},NAMES={danny:'Danny',christina:'Christina'},OTHER={danny:'christina',christina:'danny'};
 var friendEv=[],photos=[],photoOrder=[],photoIx=-1,master=[],pantry={},list=[],usual=[],recipes=[],plan={},lunch={},breakfast={},prepped=[],chores=[],house=null,goals=[],events=[],trashDays=[],upkeep=[],badges=[],wx=null,settings={};
-var ui={tab:'today',noteText:'',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School'};
+var ui={tab:'today',noteText:'',store:'All',mstore:'Anywhere',tv:'auto',slide:0,allDates:false,pending:null,importMsg:'',imWho:'Christina',imTag:'School',popen:{}};
 var slides=[['linear-gradient(135deg,#1D5FD6,#0A2A5E)','Photos from your Drive folder come later'],['linear-gradient(160deg,#7DB8FF,#1B3F82)','Photos from your Drive folder come later']];
 var tabs=[['today','Today'],['groceries','Shop'],['pantry','Pantry'],['dinners','Meals'],['chores','Chores']];
 /* Recipes live under Meals, Dates and backup under Today: the tab bar keeps five roomy tabs. */
@@ -294,7 +297,7 @@ function load(S){
   setToday();
   settings={};(S.Settings||[]).forEach(function(r){settings[r.key]=r.value});
   master=[];pantry={};
-  (S.Pantry||[]).forEach(function(r){master.push({n:r.item,c:cats.indexOf(r.category)>-1?r.category:'Pantry',s:stores.indexOf(r.store)>-1?r.store:'Anywhere',t:r.type||'',a:r.amount||'',d:pDate(r.added),lo:r.lowAt||''});pantry[r.item]=num(r.count)});
+  (S.Pantry||[]).forEach(function(r){var c=r.category,k=r.track==='level'?'level':'';if(c==='Staples'){c=oldStaple(r.item);k=/\beggs?\b/i.test(r.item)?'':'level'}master.push({n:r.item,c:cats.indexOf(c)>-1?c:'Pantry',s:stores.indexOf(r.store)>-1?r.store:'Anywhere',t:r.type||'',a:r.amount||'',d:pDate(r.added),lo:r.lowAt||'',k:k});pantry[r.item]=num(r.count)});
   list=(S.Grocery||[]).map(function(r){return {id:r.id,n:r.item,q:Math.max(1,num(r.qty,1)),s:stores.indexOf(r.store)>-1?r.store:'Anywhere',b:yes(r.bought),m:yes(r.misc),prev:r.prev===''?null:num(r.prev)}});
   usual=String(settings.usual||'').split(',').map(function(x){return x.trim()}).filter(Boolean);
   recipes=(S.Recipes||[]).map(function(r){return {id:r.id,n:r.name,note:r.note,last:pDate(r.lastCooked),ing:String(r.ingredients||'').split(';').map(function(x){x=x.trim();if(!x)return null;var i=x.lastIndexOf(':');return i>0?[x.slice(0,i).trim(),num(x.slice(i+1),1)]:[x,1]}).filter(Boolean)}});
@@ -345,21 +348,25 @@ function toastAct(m,label,act,n){var t=$('#toast');t.textContent=m;var b=documen
 function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(function(){t.style.display='none'},2600)}
 function cap(s){s=String(s).trim();return s.charAt(0).toUpperCase()+s.slice(1)}
 function findM(n){n=String(n).trim().toLowerCase();return master.filter(function(m){return m.n.toLowerCase()===n})[0]}
-function pRow(m){return {item:m.n,category:m.c,store:m.s,count:String(pantry[m.n]||0),type:m.t||'',amount:m.a||'',added:m.d!=null?iso(m.d):'',lowAt:m.lo||''}}
-function ensure(n,c,s,t){var m=findM(n);if(m)return m.n;n=cap(n);var r={n:n,c:c||'Pantry',s:s||'Anywhere',t:t||'',a:''};master.push(r);pantry[n]=0;op({t:'upsert',tab:'Pantry',row:pRow(r)});return n}
+function pRow(m){return {item:m.n,category:m.c,store:m.s,count:String(pantry[m.n]||0),type:m.t||'',amount:m.a||'',added:m.d!=null?iso(m.d):'',lowAt:m.lo||'',track:m.k||''}}
+function ensure(n,c,s,t){var m=findM(n);if(m)return m.n;n=cap(n);var r={n:n,c:c||'Pantry',s:s||'Anywhere',t:t||'',a:'',k:c==='Spices'?'level':''};master.push(r);pantry[n]=0;op({t:'upsert',tab:'Pantry',row:pRow(r)});return n}
 function addMisc(n,s){n=cap(String(n).trim());if(!n)return;var e=list.filter(function(i){return i.n.toLowerCase()===n.toLowerCase()&&!i.b})[0];if(e){toast(e.n+' is already on the list');return}var it={id:nid(),n:n,q:1,s:s||'Anywhere',b:false,m:true,prev:null};list.push(it);op({t:'upsert',tab:'Grocery',row:{id:it.id,item:n,qty:1,store:it.s,bought:'',prev:'',misc:'yes'}});toast(n+' added')}
 function storeOf(n){var m=findM(n);return m&&m.s||'Anywhere'}
 function addList(n,q,s){n=ensure(n,null,s);q=Math.max(1,parseInt(q,10)||1);var e=list.filter(function(i){return i.n===n&&!i.b})[0];if(e){e.q+=q;op({t:'bump',tab:'Grocery',key:e.id,col:'qty',delta:q,min:1});return}var it={id:nid(),n:n,q:q,s:s||storeOf(n),b:false,prev:null};list.push(it);op({t:'upsert',tab:'Grocery',row:{id:it.id,item:n,qty:q,store:it.s,bought:'',prev:''}})}
 function setCount(n,v){var b=pantry[n]||0;pantry[n]=v;ageTouch(n,b);op({t:'set',tab:'Pantry',key:n,col:'count',value:String(v)})}
 function bumpCount(n,d){var b=pantry[n]||0;pantry[n]=Math.max(0,b+d);ageTouch(n,b);op({t:'bump',tab:'Pantry',key:n,col:'count',delta:d,min:0})}
-function isSt(n){var m=findM(n);return !!m&&m.c==='Staples'}
-function stLabel(q){return q>1?'Have':q===1?'Low':'Out'}
+/* Each item keeps track one of two ways: a count (m.k '') or Full / Low / Out (m.k 'level', stored as 2 / 1 / 0). */
+function isSt(n){var m=findM(n);return !!m&&m.k==='level'}
+function stLabel(q){return q>1?'Full':q===1?'Low':'Out'}
+/* The old Staples section is gone: its items move to where they live, still Full / Low / Out (eggs go back to a count). */
+function oldStaple(n){return /\b(salt|pepper|cinnamon|paprika|cumin|oregano|basil|thyme|garlic powder|onion powder|chili powder|seasoning|spice|nutmeg|ginger|bay leaves|vanilla)\b/i.test(n)?'Spices':/\b(milk|butter|eggs?|cream|yogurt|cheese)\b/i.test(n)?'Fridge':'Pantry'}
 /* Per-item "warn me" level. m.lo: '' = usual (1 or less), 'never' = don't warn, '0'..'3' = low at that count or less. */
-function loAt(m,dflt){return m.lo==='never'?-1:m.lo!=null&&m.lo!==''?+m.lo:(dflt==null?1:dflt)}
-function warnTag(m,fz){var q=pantry[m.n]||0,l=loAt(m,fz?0:1);if(l<0)return '<span class="tag" title="No low warnings">🔕</span>';return q===0?'<span class="tag out">OUT</span>':q<=l?'<span class="tag low">LOW</span>':''}
+function loAt(m,dflt){if(m.lo==='never')return -1;if(m.k==='level')return m.lo==='0'?0:1;return m.lo!=null&&m.lo!==''?+m.lo:(dflt==null?1:dflt)}
+function warnTag(m,fz){var q=pantry[m.n]||0,l=loAt(m,fz?0:1);if(l<0)return '<span class="tag" title="No low warnings">🔕</span>';if(m.k==='level')return '';return q===0?'<span class="tag out">OUT</span>':q<=l?'<span class="tag low">LOW</span>':''}
 function pName(m,inner){return ui.pedit?'<span class="name">'+inner+'</span>':'<button class="name nm" data-act="pmenu" data-n="'+h(m.n)+'" aria-expanded="'+(ui.pmenu===m.n)+'">'+inner+'</button>'}
-function pMenu(m){if(ui.pedit||ui.pmenu!==m.n)return '';var st=m.c==='Staples',cur=m.lo==='never'?'never':st?'':(m.lo==null||m.lo===''?'1':m.lo),o=st?[['','Warn when Low or Out'],['never',"Don't warn"]]:[['never',"Don't warn"],['0','Only when out'],['1','Low at 1'],['2','Low at 2'],['3','Low at 3']];
-  return '<li class="pmenu"><p class="muted">Running-low warning</p><div class="chips">'+o.map(function(x){return '<button class="chip'+(cur===x[0]?' on':'')+'" data-act="plo" data-n="'+h(m.n)+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><p class="muted">Move to</p><div class="chips">'+cats.filter(function(c){return c!==m.c}).map(function(c){return '<button class="chip" data-act="pmove" data-n="'+h(m.n)+'" data-c="'+h(c)+'">'+h(c)+(c==='Staples'?' (Have / Low / Out)':'')+'</button>'}).join('')+'</div><p class="muted">Don\'t use it?</p>'+(ui.prm===m.n?'<button class="rmq" data-act="prm" data-n="'+h(m.n)+'">Yes, remove '+h(m.n)+'</button>':'<button class="sm" data-act="prmask" data-n="'+h(m.n)+'">🗑 Remove from pantry</button>')+'</li>'}
+function pMenu(m){if(ui.pedit||ui.pmenu!==m.n)return '';var lv=m.k==='level',cur=m.lo==='never'?'never':lv?(m.lo==='0'?'0':''):(m.lo==null||m.lo===''?'1':m.lo),o=lv?[['','When Low or Out'],['0','Only when Out'],['never',"Don't warn"]]:[['never',"Don't warn"],['0','Only when out'],['1','Low at 1'],['2','Low at 2'],['3','Low at 3']],
+  ch=function(act,v,on,label,extra){return '<button class="chip'+(on?' on':'')+'" data-act="'+act+'" data-n="'+h(m.n)+'" data-v="'+h(v)+'"'+(extra||'')+' aria-pressed="'+on+'">'+label+'</button>'};
+  return '<li class="pmenu"><p class="muted">Keep track by</p><div class="chips">'+ch('ptrack','',!lv,'Count (1, 2, 3…)')+ch('ptrack','level',lv,'Full / Low / Out')+'</div><p class="muted">Running-low warning</p><div class="chips">'+o.map(function(x){return ch('plo',x[0],cur===x[0],x[1])}).join('')+'</div><p class="muted">Move to</p><div class="chips">'+cats.filter(function(c){return c!==m.c}).map(function(c){return '<button class="chip" data-act="pmove" data-n="'+h(m.n)+'" data-c="'+h(c)+'">'+h(c)+'</button>'}).join('')+'</div><p class="muted">Don\'t use it?</p>'+(ui.prm===m.n?'<button class="rmq" data-act="prm" data-n="'+h(m.n)+'">Yes, remove '+h(m.n)+'</button>':'<button class="sm" data-act="prmask" data-n="'+h(m.n)+'">🗑 Remove from pantry</button>')+'</li>'}
 function pantrySet(){return master.some(function(m){return (pantry[m.n]||0)>0})}
 function perStart(p){var d=new Date(today);if(p==='Daily'||p==='day')return iso(d);if(p==='Weekly'||p==='week'){d.setDate(d.getDate()-d.getDay());return iso(d)}d.setDate(1);return iso(d)}
 function choreDone(c){return !!c.doneOn&&c.doneOn>=perStart(c.f)}
@@ -514,19 +521,21 @@ return '<h2>Groceries</h2><div class="chips scrollx" style="margin-bottom:12px">
 '<label class="chk oneoff"><input type="checkbox" id="gi-o"'+(ui.oneoff?' checked':'')+' data-ui="oneoff"><span>One-off, like a bottle scrub. Keep it off the pantry.</span></label><button class="primary">Add</button></form></div>'+
 body+
 (list.some(function(i){return i.b})?'<div class="chips" style="margin:6px 0 14px"><button data-act="clear">Clear bought items</button></div>':'')+
-(low.length?'<h3>Low or out in the pantry</h3><div class="chips">'+low.map(function(m){return '<button class="chip add" data-act="addn" data-n="'+h(m.n)+'">'+h(m.n)+' <small>('+(m.c==='Staples'?stLabel(pantry[m.n]||0).toLowerCase():(pantry[m.n]||0)+' left')+')</small></button>'}).join('')+'</div>':'')+
+(low.length?'<h3>Low or out in the pantry</h3><div class="chips">'+low.map(function(m){return '<button class="chip add" data-act="addn" data-n="'+h(m.n)+'">'+h(m.n)+' <small>('+(m.k==='level'?stLabel(pantry[m.n]||0).toLowerCase():(pantry[m.n]||0)+' left')+')</small></button>'}).join('')+'</div>':'')+
 (us.length?'<h3>Things you usually buy</h3><div class="chips">'+us.map(function(n){return '<button class="chip add" data-act="addn" data-n="'+h(n)+'">'+h(n)+'</button>'}).join('')+'</div>':'')};
 
 views.pantry=function(){
 var out=cats.map(function(c){var a=master.filter(function(m){return m.c===c});if(!a.length)return '';
-if(c==='Staples')return '<h3>Staples · bought in bulk</h3><div class="card"><ul class="rows">'+a.map(function(m){var q=pantry[m.n]||0,cur=q>1?'have':q===1?'low':'out';return '<li class="row">'+pName(m,h(m.n)+' <small>'+h(m.s)+'</small>'+(m.lo==='never'?' <span class="tag" title="No low warnings">🔕</span>':''))+(ui.pedit?rmCtl(m):'<span class="seg" role="group" aria-label="'+h(m.n)+' stock">'+[['have',2,'Have'],['low',1,'Low'],['out',0,'Out']].map(function(x){return '<button class="'+(cur===x[0]?'on-'+x[0]:'')+'" data-act="stat" data-n="'+h(m.n)+'" data-v="'+x[1]+'" aria-pressed="'+(cur===x[0])+'">'+x[2]+'</button>'}).join('')+'</span>')+'</li>'+pMenu(m)}).join('')+'</ul></div>';
-var fz=c==='Freezer',row=function(m){var q=pantry[m.n]||0,note=[m.a,m.s!=='Anywhere'?m.s:''].filter(Boolean).join(' · ');return '<li class="row">'+pName(m,h(m.n)+(note?' <small>'+h(note)+'</small>':'')+(fz&&q>0&&m.d!=null?' '+fzTag(m.d,fzLife(m)):''))+(ui.pedit?rmCtl(m):warnTag(m,fz)+'<span class="count"><button data-act="pm" data-n="'+h(m.n)+'" data-d="-1" aria-label="One less '+h(m.n)+'">−</button><span>'+q+'</span><button data-act="pm" data-n="'+h(m.n)+'" data-d="1" aria-label="One more '+h(m.n)+'">+</button></span>')+'</li>'+pMenu(m)};
+var fz=c==='Freezer',row=function(m){var q=pantry[m.n]||0,lv=m.k==='level',note=[m.a,m.s!=='Anywhere'?m.s:''].filter(Boolean).join(' · ');return '<li class="row">'+pName(m,h(m.n)+(note?' <small>'+h(note)+'</small>':'')+(fz&&q>0&&m.d!=null?' '+fzTag(m.d,fzLife(m)):'')+(lv&&m.lo==='never'?' <span class="tag" title="No low warnings">🔕</span>':''))+(ui.pedit?rmCtl(m):lv?'<span class="seg" role="group" aria-label="'+h(m.n)+' stock">'+[['have',2,'Full'],['low',1,'Low'],['out',0,'Out']].map(function(x){var on=(q>1?'have':q===1?'low':'out')===x[0];return '<button class="'+(on?'on-'+x[0]:'')+'" data-act="stat" data-n="'+h(m.n)+'" data-v="'+x[1]+'" aria-pressed="'+on+'">'+x[2]+'</button>'}).join('')+'</span>':warnTag(m,fz)+'<span class="count"><button data-act="pm" data-n="'+h(m.n)+'" data-d="-1" aria-label="One less '+h(m.n)+'">−</button><span>'+q+'</span><button data-act="pm" data-n="'+h(m.n)+'" data-d="1" aria-label="One more '+h(m.n)+'">+</button></span>')+'</li>'+pMenu(m)};
 var types=[];a.forEach(function(m){if(m.t&&types.indexOf(m.t)<0)types.push(m.t)});types.sort();
-if(!types.length)return '<h3>'+h(c)+'</h3><div class="card"><ul class="rows">'+a.map(row).join('')+'</ul></div>';
-var other=a.filter(function(m){return !m.t});
-return '<h3>'+h(c)+' <small class="muted" style="font-weight:400">'+a.filter(function(m){return (pantry[m.n]||0)>0}).length+' items</small></h3>'+types.concat(other.length?['']:[]).map(function(t){var g=a.filter(function(m){return (m.t||'')===t});return '<p class="muted" style="margin:12px 0 4px;font-weight:700">'+h(t||'Other')+'</p><div class="card"><ul class="rows">'+g.map(row).join('')+'</ul></div>'}).join('')}).join('');
+var other=a.filter(function(m){return !m.t}),open=!!ui.popen[c]||a.some(function(m){return m.n===ui.pmenu}),
+  have=a.filter(function(m){return (pantry[m.n]||0)>0}).length,low=a.filter(function(m){var q=pantry[m.n]||0,l=loAt(m,fz?0:1);return l>=0&&q<=l}).length;
+var head='<button class="psec'+(open?' open':'')+'" data-act="psec" data-c="'+h(c)+'" aria-expanded="'+open+'"><span class="pt">'+h(c)+'</span><span class="muted">'+have+' of '+a.length+' on hand</span>'+(low?'<span class="tag low">'+low+' low</span>':'')+'</button>';
+if(!open)return head;
+if(!types.length)return head+'<div class="card psecb"><ul class="rows">'+a.map(row).join('')+'</ul></div>';
+return head+'<div class="psecb">'+types.concat(other.length?['']:[]).map(function(t){var g=a.filter(function(m){return (m.t||'')===t});return '<p class="muted" style="margin:12px 0 4px;font-weight:700">'+h(t||'Other')+'</p><div class="card"><ul class="rows">'+g.map(row).join('')+'</ul></div>'}).join('')+'</div>'}).join('');
 var fresh=!pantrySet();
-return '<h2>Pantry</h2><p class="muted" style="margin-top:-4px">Counts update when you tap "bought" on the grocery list or "cooked this" on a recipe. Staples you buy in bulk just track Have, Low or Out. Tap an item\'s name to change when it warns you it\'s low, or move it.</p><p style="margin:0 0 10px"><button class="sm primary" data-act="cookfor" data-n="">What can I make?</button>'+(undatedFz().length?' <button class="sm" data-act="fzdates">Set freezer dates</button>':'')+'</p>'+
+return '<h2>Pantry</h2><p class="muted" style="margin-top:-4px">Counts update when you tap "bought" on the grocery list or "cooked this" on a recipe. Tap a section to open it. Tap an item\'s name to switch between a count and Full / Low / Out, change when it warns you, or move it.</p><p style="margin:0 0 10px"><button class="sm primary" data-act="cookfor" data-n="">What can I make?</button>'+(undatedFz().length?' <button class="sm" data-act="fzdates">Set freezer dates</button>':'')+'</p>'+
 ((fresh||ui.forceSetup)&&!ui.setupDone?'<details id="setup" open><summary>First-time setup: tap what you already have</summary><div class="body"><p class="muted" style="margin-top:0">Tap each thing you have. Blue means you have it. Fix exact counts below later if you want.</p><div class="chips">'+master.map(function(m){var on=(pantry[m.n]||0)>0;return '<button class="chip'+(on?' on':'')+'" data-act="have" data-n="'+h(m.n)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+h(m.n)+'</button>'}).join('')+'</div><div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap"><button class="primary" data-act="setupdone">Save pantry</button><span class="muted">'+master.filter(function(m){return (pantry[m.n]||0)>0}).length+' of '+master.length+' marked as have</span></div></div></details>':'')+(ui.pedit?'<div class="banner" style="margin-bottom:12px"><p style="margin:0 0 8px">Tap × next to anything you don\'t use, then tap Remove. It comes off the pantry and the running-low list.</p><button class="sm primary" data-act="pedit" aria-pressed="true">Done removing</button></div>':'')+'<details id="pmanage"><summary>Manage pantry</summary><div class="body">'+'<div class="chips" style="margin:0 0 14px">'+(ui.pedit?'':'<button class="chip" data-act="pedit" aria-pressed="false">Remove items</button>')+'<button class="chip" data-act="dpantry">Spreadsheet</button>'+(fresh&&!ui.setupDone?'':'<button class="chip" data-act="resetup">Redo setup</button>')+'</div>'+'<p class="muted" style="margin:0 0 4px;font-weight:700">Add one new item</p><form class="inline" data-form="newitem"><label class="grow">Item<input id="ni-n" required></label><label>Where<select id="ni-c">'+opts('Pantry',cats)+'</select></label><label>Usual store<select id="ni-s">'+opts('Anywhere',stores)+'</select></label><button class="primary">Add</button></form>'+'<p class="muted" style="margin:14px 0 4px;font-weight:700">Add a lot at once</p><form data-form="bulk"><label for="bulk-t" class="muted">One per line: name, then a number</label><textarea id="bulk-t" required placeholder="Chicken thighs, 6&#10;Beef chili, 4&#10;Frozen pizza 2"></textarea><div class="inline" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label class="muted" for="bulk-c">New items go in</label><select id="bulk-c">'+opts('Freezer',cats)+'</select><button class="primary">Add all</button></div></form>'+'</div></details>'+out};
 
 function recEditHTML(r){var del=ui.rdel===r.id;return '<div class="card rec"><form data-form="redit" data-id="'+h(r.id)+'"><label class="muted" for="re-n">Name</label><input id="re-n" required style="width:100%" value="'+h(r.n)+'">'+
@@ -572,7 +581,7 @@ grp+'<details><summary>Add a chore</summary><div class="body"><form class="inlin
 var chPage=0,CH_PER=4;
 function tvChoreItems(){var when={Daily:'today',Weekly:'',Monthly:'this month'};
   var a=['Daily','Weekly','Monthly'].reduce(function(o,f){return o.concat(chores.filter(function(c){return c.f===f&&!choreDone(c)}).map(function(c){return {n:c.n,sub:when[c.f]}}))},[]);
-  if(typeof pOpen==='function')pOpen().forEach(function(p,i){var nx=pNext(p);a.push({n:p.name,sub:'project'+(nx?', step '+nx+' of '+PSTEPS.length:', all steps done')})});
+  if(typeof pOpen==='function')pOpen().forEach(function(p,i){var nx=pNext(p);a.push({n:p.name,sub:(i?'project':'next big project')+(nx?', step '+nx+' of '+PSTEPS.length:', all steps done')})});
   return a}
 function tvChoreList(a){var pages=Math.max(1,Math.ceil(a.length/CH_PER));chPage=chPage%pages;
   return '<ul>'+a.slice(chPage*CH_PER,chPage*CH_PER+CH_PER).map(function(c){return '<li><i></i><span>'+h(c.n)+(c.sub?'<small>'+h(c.sub)+'</small>':'')+'</span></li>'}).join('')+'</ul>'+
@@ -713,7 +722,9 @@ setupdone:function(){ui.forceSetup=false;var n=master.filter(function(m){return 
 pedit:function(){ui.pedit=!ui.pedit;ui.prm=null;ui.pmenu=null},
 pmenu:function(d){ui.pmenu=ui.pmenu===d.n?null:d.n},
 plo:function(d){var m=findM(d.n);if(!m)return;m.lo=d.v;op({t:'upsert',tab:'Pantry',row:pRow(m)});ui.pmenu=null;toast(d.v==='never'?'No more low warnings for '+m.n:d.v==='0'?m.n+': warn only when out':d.v===''?m.n+': warns when Low or Out':m.n+': low at '+d.v+' or less')},
-pmove:function(d){var m=findM(d.n);if(!m||cats.indexOf(d.c)<0)return;m.c=d.c;if(d.c==='Staples'&&m.lo&&m.lo!=='never')m.lo='';op({t:'upsert',tab:'Pantry',row:pRow(m)});ui.pmenu=null;toast(m.n+' moved to '+d.c)},
+pmove:function(d){var m=findM(d.n);if(!m||cats.indexOf(d.c)<0)return;m.c=d.c;ui.popen[d.c]=true;op({t:'upsert',tab:'Pantry',row:pRow(m)});ui.pmenu=null;toast(m.n+' moved to '+d.c)},
+ptrack:function(d){var m=findM(d.n);if(!m)return;var lv=d.v==='level';if(lv===(m.k==='level'))return;m.k=lv?'level':'';var q=pantry[m.n]||0;if(lv&&m.lo&&m.lo!=='never'&&m.lo!=='0')m.lo='';pantry[m.n]=q>0?(lv?2:1):0;op({t:'upsert',tab:'Pantry',row:pRow(m)});toast(lv?m.n+' now shows Full, Low or Out':m.n+' now keeps a count')},
+psec:function(d){ui.popen[d.c]=!ui.popen[d.c];if(!ui.popen[d.c]&&ui.pmenu&&(findM(ui.pmenu)||{}).c===d.c)ui.pmenu=null},
 prmask:function(d){ui.prm=d.n},
 prm:function(d){var i=-1;master.forEach(function(m,k){if(m.n===d.n)i=k});if(i<0)return;var m=master[i];ui.undo={m:m,i:i,q:pantry[m.n]||0};master.splice(i,1);delete pantry[m.n];ui.prm=null;ui.pmenu=null;op({t:'del',tab:'Pantry',key:m.n});toastUndo(m.n+' removed','pundo')},
 pundo:function(){var u=ui.undo;if(!u||findM(u.m.n))return;master.splice(Math.min(u.i,master.length),0,u.m);pantry[u.m.n]=u.q;ui.undo=null;op({t:'upsert',tab:'Pantry',row:pRow(u.m)});$('#toast').style.display='none'},
