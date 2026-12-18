@@ -84,7 +84,7 @@ views.budget=function(){var mo=bMonth(),rows=bMonthRows(mo),by={},all=0;
       '<p class="muted" style="margin:8px 0 0">Only what you scanned or added here, so it will be less than YNAB.</p></div>'
       :'<div class="card"><p class="muted" style="margin:0">Nothing for '+h(bMonthName(mo))+' yet. Scan a receipt on the Shop tab or add spending here.</p></div>')+
     '<details class="flat"><summary>Edit categories</summary><div class="body"><p class="muted" style="margin-top:0">One per line, as Group: Category. These start as your YNAB spending categories. Renaming one here does not change receipts already saved.</p>'+
-    '<textarea id="bc-t" rows="12" style="width:100%">'+h(String(settings.budgetcats||BC_DEFAULT))+'</textarea><p class="acts"><button data-act="bcreset">Back to the YNAB list</button><button class="primary" data-act="bcsave">Save categories</button></p></div></details>'};
+    '<textarea id="bc-t" rows="12" style="width:100%">'+h(String(settings.budgetcats||BC_DEFAULT))+'</textarea><p class="acts"><button data-act="bcreset">Back to the YNAB list</button><button class="primary" data-act="bcatsave">Save categories</button></p></div></details>'};
 
 function bRowFrom(be){var lines=be.lines.filter(function(l){return num(l.p)||num(l.t)||String(l.n).trim()});
   var items=lines.map(function(l){return [cap(String(l.n||'').trim())||(l.c||'Spending'),Math.max(1,parseInt(l.q,10)||1),cents(l.p),bcOk(l.c)?l.c:'',cents(l.t)]}),
@@ -111,7 +111,7 @@ bsave:function(){var be=ui.be;if(!be)return;var o=bRowFrom(be);
   if(ch){settings.rcmem=JSON.stringify(mem);op({t:'upsert',tab:'Settings',row:{key:'rcmem',value:settings.rcmem}})}
   LAST.Receipts=(LAST.Receipts||[]).filter(function(r){return String(r.id)!==String(row.id)}).concat([row]);op({t:'upsert',tab:'Receipts',row:row});
   ui.bmo=row.date.slice(0,7);ui.be=null;ui.bopen=row.id;toast(be.id?'Saved':'Added '+money(o.total))},
-bcsave:function(){var t=$('#bc-t'),v=t?String(t.value).split(/\n/).map(function(l){return l.trim()}).filter(Boolean).join('\n'):'';if(!v)return;
+bcatsave:function(){var t=$('#bc-t'),v=t?String(t.value).split(/\n/).map(function(l){return l.trim()}).filter(Boolean).join('\n'):'';if(!v)return;
   settings.budgetcats=v===BC_DEFAULT?'':v;op({t:'upsert',tab:'Settings',row:{key:'budgetcats',value:settings.budgetcats}});toast(bcList().length+' categories saved')},
 bcreset:function(){settings.budgetcats='';op({t:'upsert',tab:'Settings',row:{key:'budgetcats',value:''}});var t=$('#bc-t');if(t)t.value=BC_DEFAULT;toast('Back to the YNAB list')},
 bcsv:function(){var mo=bMonth(),out=[['Date','Store','Item','Qty','Price','Tax','Item total','Category','Category group','Receipt total']];
