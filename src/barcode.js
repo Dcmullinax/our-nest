@@ -80,7 +80,7 @@ function bcDraw(){var b=ui.bc,el=$('#bcsheet');if(!b||!el)return;
   else if(b.st==='scan')html='<p class="bcmsg">Point at the barcode. Hold still for a second.</p>'+tally+'<button class="bclink" data-act="bctype">Type the numbers instead</button>';
   else if(b.st==='look')html='<p class="bcmsg">Looking up '+h(b.code)+'…</p>';
   else if(b.st==='manual')html=(b.msg?'<p class="bcmsg">'+h(b.msg)+'</p>':'')+'<form class="bcnum" data-form="bcnum"><input id="bc-num" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Numbers under the barcode" aria-label="Barcode numbers"><button class="primary">Look up</button></form>'+tally+(navigator.mediaDevices?'<button class="bclink" data-act="bcrescan">Use the camera</button>':'');
-  else{bcNP();var m=findM(b.name),have=m?(pantry[m.n]||0):0,use=b.mode==='use',st=m&&m.c==='Staples',
+  else{bcNP();var m=findM(b.name),have=m?(pantry[m.n]||0):0,use=b.mode==='use',st=m&&m.k==='level',
       chip=function(v){var on=b.dest===v;return '<button class="chip'+(on?' on':'')+'" data-act="bcdest" data-v="'+h(v)+'" aria-pressed="'+on+'">'+h(v)+'</button>'};
     html=(b.msg?'<p class="bcmsg">'+h(b.msg)+'</p>':'')+
       (b.edit?npHTML('bc','Name for this item'):'<button class="rcnamebtn bcname" data-act="bcedit" aria-label="'+h(b.name)+'. Tap to change the name"><span class="rcn">'+h(b.name||'What is it?')+'</span><span class="rcpen" aria-hidden="true">✎</span></button>')+
