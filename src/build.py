@@ -52,8 +52,8 @@ rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:fals
 rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n/* TV rotation and clock */")
 rep("\n  LAST=S;", "\n  LAST=S;nestVersion(S);")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
-rep("Staples you buy in bulk just track Have, Low or Out. Tap an item\\'s name to change when it warns you it\\'s low, or move it.</p>",
-    "Staples you buy in bulk just track Have, Low or Out. Tap an item\\'s name to change when it warns you it\\'s low, or move it.</p>"
+rep("Tap a section to open it. Tap an item\\'s name to switch between a count and Full / Low / Out, change when it warns you, or move it.</p>",
+    "Tap a section to open it. Tap an item\\'s name to switch between a count and Full / Low / Out, change when it warns you, or move it.</p>"
     "<div class=\"card bccard\"><button class=\"primary bcbtn\" data-act=\"bcopen\">📷 Scan a barcode</button><p class=\"muted\">Point the camera at anything you bought or used up. It remembers each product after the first time.</p></div>")
 rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n</style>",
     "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
