@@ -36,7 +36,7 @@ function pDetail(p,i){var d=pDone(p),all=pCount(p)===PSTEPS.length,del=ui.pdel==
       (n===3?'<label class="pdate"><span class="sr">Project date</span><input type="date" data-pdate="'+h(p.id)+'" value="'+h(pDate(p.date)==null?'':iso(pDate(p.date)))+'"></label>':'')+'</li>'}).join('')+'</ul>'+
     (all?'<div class="banner pwin"><strong>All six steps done!</strong> <button class="primary sm" data-act="pfinish" data-id="'+h(p.id)+'">Mark it finished 🎉</button></div>':'')+
     '<div class="pacts">'+(i?'<button class="sm" data-act="ptop" data-id="'+h(p.id)+'">Make it number 1</button>':'')+
-    (del?'<span class="muted">Remove this project?</span><button class="sm danger" data-act="prm" data-id="'+h(p.id)+'">Remove</button><button class="sm" data-act="pdelno">Keep it</button>'
+    (del?'<span class="muted">Remove this project?</span><button class="sm danger" data-act="projrm" data-id="'+h(p.id)+'">Remove</button><button class="sm" data-act="pdelno">Keep it</button>'
        :'<button class="sm" data-act="pdelask" data-id="'+h(p.id)+'">Remove</button>')+'</div></div>'}
 
 /* TV: the number 1 project, for a little inspiration. */
@@ -59,7 +59,7 @@ pfinish:function(d){var p=pById(d.id);if(!p)return;p.finished=iso(today);pSave(p
 preopen:function(d){var p=pById(d.id);if(!p)return;p.finished='';p.rank=String(pOpen().length+1);pSave(p);toast(p.name+' is back on the list')},
 pdelask:function(d){ui.pdel=d.id},
 pdelno:function(){ui.pdel=null},
-prm:function(d){var p=pById(d.id);if(!p)return;LAST.Projects=(LAST.Projects||[]).filter(function(x){return x!==p});op({t:'del',tab:'Projects',key:p.id});ui.pdel=null;ui.proj=null;pRenumber(pOpen());toast(p.name+' removed')}
+projrm:function(d){var p=pById(d.id);if(!p)return;LAST.Projects=(LAST.Projects||[]).filter(function(x){return x!==p});op({t:'del',tab:'Projects',key:p.id});ui.pdel=null;ui.proj=null;pRenumber(pOpen());toast(p.name+' removed')}
 });
 F.proj=function(){var x=$('#pj-n');pAdd(x?x.value:'');if(x)x.value=''};
 /* Picking a date on step 3 saves it and checks that step. */
