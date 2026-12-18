@@ -9,6 +9,7 @@ barcode = (root / 'src/barcode.js').read_text()
 photos = (root / 'src/photos.js').read_text()
 freezer = (root / 'src/freezer.js').read_text()
 where = (root / 'src/where.js').read_text()
+budget = (root / 'src/budget.js').read_text()
 projects = (root / 'src/projects.js').read_text()
 
 def rep(old, new, count=1):
@@ -50,7 +51,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n" + projects + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n" + budget + "\n" + projects + "\n/* TV rotation and clock */")
 rep("\n  LAST=S;", "\n  LAST=S;nestVersion(S);")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("Tap a section to open it. Tap an item\\'s name to switch between a count and Full / Low / Out, change when it warns you, or move it.</p>",
@@ -97,6 +98,23 @@ rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media 
     ".wlink{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 22px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}"
     ".wman{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 10px}.wman dt{color:var(--muted);font:500 13px var(--f-mono)}.wman dd{margin:0;font:600 15px var(--f-mono);word-break:break-all;user-select:all}\n")
 
+# Budget (src/budget.js): its screen sits under Shop, next to the receipt scanner; a way in from Today too
+rep("dates:'today',data:'today',where:'today'};", "dates:'today',data:'today',where:'today',budget:'groceries'};")
+rep('<div class="chips"><button data-act="tab" data-t="dates">Dates and upkeep</button>',
+    '<div class="chips"><button data-act="tab" data-t="dates">Dates and upkeep</button><button data-act="tab" data-t="budget">Budget</button>')
+rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
+    ".bcsel{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--surface);color:var(--ink);font:500 15px var(--f-body)}.bcsel.unset{border-color:var(--low-bg);background:var(--warn-soft)}"
+    ".rccat{margin-top:8px}.rchead{grid-template-columns:1fr 1fr 1fr}"
+    ".rcsplit{margin:14px 0 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--accent-soft)}.rcsplit h4{margin:0 0 8px}.rcsplit ul{list-style:none;margin:0;padding:0}.rcsplit li{display:flex;align-items:center;gap:10px;margin:0 0 6px}.rcsplit li .bcsel{flex:1;min-width:0}.rcsplit li b{flex:none;min-width:70px;text-align:right}.rcsplit p{margin:6px 0 0;font-size:13.5px}"
+    ".bmonth{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 12px}.bmonth b{font-size:18px;min-width:160px;text-align:center}.bmonth button{min-width:48px;min-height:44px;border-radius:99px;font-size:22px}"
+    ".btrips{list-style:none;margin:0;padding:0}.btrip{padding:12px 0;border-top:1px solid var(--line)}.btrip:first-child{border-top:0;padding-top:0}"
+    ".bthead{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:600 17px var(--f-body);cursor:pointer;min-height:44px}.bthead .name{flex:1}.bthead small{color:var(--muted);font-weight:400}.bthead b{font-size:18px}"
+    ".bsplit{list-style:none;margin:6px 0 8px;padding:8px 12px;background:var(--accent-soft);border-radius:12px}.bsplit li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:15px}.bsplit li b{font-variant-numeric:tabular-nums}"
+    ".bitems .rows small{color:var(--muted)}"
+    ".bbars{list-style:none;margin:0;padding:0}.bbars li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:6px 0}.bbars li b{font-variant-numeric:tabular-nums}.bbars li i{grid-column:1/-1;display:block;height:6px;border-radius:99px;background:var(--accent);opacity:.7}"
+    ".bline{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 0}.bln{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--surface);color:var(--ink);font:600 16px var(--f-body)}"
+    ".blnum{display:flex;gap:8px;align-items:flex-end}.blnum label{display:flex;flex-direction:column;gap:3px;font:500 12px var(--f-mono);color:var(--muted);flex:1}.blnum input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--surface);color:var(--ink);font:500 16px var(--f-body);width:100%;box-sizing:border-box}"
+    ".bform .danger{background:#C2362B;border-color:#C2362B;color:#fff}\n")
 # Ongoing projects (src/projects.js): Chores tab section, number 1 on the TV
 rep("grp+'<details><summary>Add a chore</summary>", "grp+projectsHTML()+'<details><summary>Add a chore</summary>")
 # Projects show on the TV inside the scrolling Chores box (tvChoreItems in app.src.html), number 1 first.
