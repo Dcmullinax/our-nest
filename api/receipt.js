@@ -4,7 +4,7 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const S = require('../lib/server');
 
-const WHERE = ['Staples', 'Pantry', 'Fridge', 'Freezer', 'Pets & home'];
+const WHERE = ['Fridge', 'Freezer', 'Pantry', 'Spices', 'Pets & home'];
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_B64 = 4 * 1024 * 1024; // Vercel caps request bodies at 4.5 MB; the app shrinks photos well below this
 
