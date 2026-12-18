@@ -77,12 +77,13 @@ views.budget=function(){var mo=bMonth(),rows=bMonthRows(mo),by={},all=0;
   var unset=rows.filter(function(r){return rItems(r).some(function(it){return !bcOk(it.c)})}).length;
   return '<h2>Budget</h2><p class="muted" style="margin-top:-4px">Every receipt, split by your YNAB categories with tax included. When the bank just says “Costco $120”, find it here and copy the split.</p>'+
     '<div class="bmonth"><button data-act="bmo" data-d="-1" aria-label="Previous month">‹</button><b>'+h(bMonthName(mo))+'</b><button data-act="bmo" data-d="1" aria-label="Next month"'+(mo>=iso(today).slice(0,7)?' disabled':'')+'>›</button></div>'+
-    (ui.be?bForm():'<div class="chips" style="margin-bottom:12px"><button class="primary" data-act="badd">+ Add spending</button><button data-act="tab" data-t="groceries">📷 Scan a receipt</button>'+(rows.length?'<button data-act="bcsv">Download '+h(bMonthName(mo).split(' ')[0])+' as a spreadsheet</button>':'')+'</div>')+
+    (ui.be?bForm():'<div class="chips" style="margin-bottom:12px"><button class="primary" data-act="badd">+ Add spending</button><button data-act="tab" data-t="groceries">📷 Scan a receipt</button>'+'</div>')+
     (unset?'<p class="banner" role="status">'+unset+' receipt'+(unset===1?' has':'s have')+' items with no category yet. Tap <b>Change categories</b> to sort them.</p>':'')+
     (rows.length?'<div class="card"><h3>Trips · '+money(all)+'</h3><ul class="btrips">'+rows.map(bTrip).join('')+'</ul></div>'+
       '<div class="card"><h3>'+h(bMonthName(mo).split(' ')[0])+' by category</h3><ul class="bbars">'+bycat.map(function(x){return '<li><span>'+h(x[0])+'</span><b>'+money(x[1])+'</b><i style="width:'+Math.max(2,Math.round(Math.abs(x[1])/max*100))+'%"></i></li>'}).join('')+'</ul>'+
       '<p class="muted" style="margin:8px 0 0">Only what you scanned or added here, so it will be less than YNAB.</p></div>'
       :'<div class="card"><p class="muted" style="margin:0">Nothing for '+h(bMonthName(mo))+' yet. Scan a receipt on the Shop tab or add spending here.</p></div>')+
+    bxCard()+
     '<details class="flat"><summary>Edit categories</summary><div class="body"><p class="muted" style="margin-top:0">One per line, as Group: Category. These start as your YNAB spending categories. Renaming one here does not change receipts already saved.</p>'+
     '<textarea id="bc-t" rows="12" style="width:100%">'+h(String(settings.budgetcats||BC_DEFAULT))+'</textarea><p class="acts"><button data-act="bcreset">Back to the YNAB list</button><button class="primary" data-act="bcatsave">Save categories</button></p></div></details>'};
 
@@ -114,6 +115,11 @@ bsave:function(){var be=ui.be;if(!be)return;var o=bRowFrom(be);
 bcatsave:function(){var t=$('#bc-t'),v=t?String(t.value).split(/\n/).map(function(l){return l.trim()}).filter(Boolean).join('\n'):'';if(!v)return;
   settings.budgetcats=v===BC_DEFAULT?'':v;op({t:'upsert',tab:'Settings',row:{key:'budgetcats',value:settings.budgetcats}});toast(bcList().length+' categories saved')},
 bcreset:function(){settings.budgetcats='';op({t:'upsert',tab:'Settings',row:{key:'budgetcats',value:''}});var t=$('#bc-t');if(t)t.value=BC_DEFAULT;toast('Back to the YNAB list')},
+budgetrangecsv:function(){var f=$('#bx-from'),t=$('#bx-to'),from=(f&&f.value)||bxFrom(),to=(t&&t.value)||bxTo();ui.bxFrom=from;ui.bxTo=to;
+  if(from>to){var x=from;from=to;to=x}
+  var rows=rcRows().filter(function(r){var d=String(r.date||'');return d>=from&&d<=to});
+  if(!rows.length){toast('No purchases between '+fmtD(pDate(from))+' and '+fmtD(pDate(to)));return}
+  saveFile('our-nest-purchases-'+from+'-to-'+to+'.csv',new Blob([bxCSV(rows)],{type:'text/csv'}));toast('Downloaded '+rows.length+' receipt'+(rows.length===1?'':'s'))},
 bcsv:function(){var mo=bMonth(),out=[['Date','Store','Item','Qty','Price','Tax','Item total','Category','Category group','Receipt total']];
   bMonthRows(mo).slice().reverse().forEach(function(r){rItems(r).forEach(function(it){out.push([r.date,r.store,it.n,it.q,it.p.toFixed(2),it.t.toFixed(2),cents(it.p+it.t).toFixed(2),it.c||BC_NONE,bcGroup(it.c),num(r.total).toFixed(2)])});
     var s=rSplit(r);if(Math.abs(s.rest)>=0.01)out.push([r.date,r.store,'Not itemized',1,s.rest.toFixed(2),'0.00',s.rest.toFixed(2),'','',num(r.total).toFixed(2)])});
@@ -133,3 +139,13 @@ function rcSplitHTML(rc){var tx=rcTaxOf(rc),by={},order=[],sum=0;
   return '<div class="rcsplit"><h4>By budget category</h4><ul>'+order.sort(function(a,b){return by[b]-by[a]}).map(function(c){return '<li>'+bcSel('data-rcsplit="'+h(c)+'"',c,'Change every '+(c||'uncategorized')+' item')+'<b>'+money(by[c])+'</b></li>'}).join('')+'</ul>'+
     (Math.abs(off)>=0.01?'<p class="muted">'+(off>0?money(off)+' of the total is in skipped lines or was not read. ':'The items come to '+money(-off)+' more than the total. ')+'Check the prices and the tax.</p>':'<p class="muted">Matches the receipt total. Changing a category here moves every item in it.</p>')+'</div>'}
 function rcTaxOf(rc){return taxSplit(rc.items.map(function(it){return {price:num(it.price),tg:it.tg||''}}),rc.taxes,num(rc.tax))}
+
+/* Download every purchase line (scanned receipts and spending added by hand) between two dates, one row per item. */
+function bxFrom(){return ui.bxFrom||iso(today).slice(0,8)+'01'}
+function bxTo(){return ui.bxTo||iso(today)}
+function bxCSV(rows){var out=[['Date','Store','Item','Qty','Category','Category group','Price','Tax','Item total','Receipt total']];
+  rows.slice().sort(function(a,b){return String(a.date+a.id).localeCompare(String(b.date+b.id))}).forEach(function(r){rItems(r).forEach(function(it){out.push([r.date,r.store,it.n,it.q,it.c||BC_NONE,bcGroup(it.c),it.p.toFixed(2),it.t.toFixed(2),cents(it.p+it.t).toFixed(2),num(r.total).toFixed(2)])});
+    var s=rSplit(r);if(Math.abs(s.rest)>=0.01)out.push([r.date,r.store,'Not itemized',1,'','',s.rest.toFixed(2),'0.00',s.rest.toFixed(2),num(r.total).toFixed(2)])});
+  return toCSV(out)}
+function bxCard(){return '<div class="card"><h3>Download purchases</h3><p class="muted" style="margin:-4px 0 10px">Every item from your receipts and the spending you added, one row each, with its category, price and tax. Opens in Excel or Google Sheets.</p>'+
+  '<div class="rchead"><label>From<input type="date" id="bx-from" data-ui="bxFrom" value="'+h(bxFrom())+'"></label><label>To<input type="date" id="bx-to" data-ui="bxTo" value="'+h(bxTo())+'"></label><label>&nbsp;<button class="primary" data-act="budgetrangecsv" style="min-height:40px">Download</button></label></div></div>'}
