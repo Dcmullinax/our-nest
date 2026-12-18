@@ -53,9 +53,9 @@ function receiptCard(){
   var busy=ui.rcBusy?'<div class="banner" role="status" style="margin-top:10px"><strong>Reading your receipt…</strong><br><small class="muted">This takes about 10 to 20 seconds.</small></div>':'';
   var err=ui.rcErr?'<p class="muted" role="alert" style="margin:10px 0 0">'+h(ui.rcErr)+'</p>':'';
   var recent=rows.length?'<details class="flat"><summary>Recent receipts</summary><div class="body"><ul class="rows">'+rows.slice(0,8).map(function(r){var n=0;try{n=JSON.parse(r.items||'[]').length}catch(x){}return '<li class="row"><span class="name">'+h(r.store||'Store')+' <small>'+h(r.date?fmtD(pDate(r.date)):'')+(n?' · '+n+' items':'')+'</small></span><b>'+money(r.total)+'</b><button class="x" data-act="rcdel" data-id="'+h(r.id)+'" aria-label="Delete this receipt">×</button></li>'}).join('')+'</ul></div></details>':'';
-  return '<div class="card"><h3>Got a receipt?</h3><p class="muted" style="margin:-4px 0 10px">Snap it and the app adds what you bought to the pantry and ticks it off the list. You check it first.</p>'+
+  return '<div class="card"><h3>Got a receipt?</h3><p class="muted" style="margin:-4px 0 10px">Snap it and the app adds what you bought to the pantry, ticks it off the list and splits it into budget categories. You check it first.</p>'+
     '<label class="btn primary filebtn'+(ui.rcBusy?' off':'')+'"><input type="file" accept="image/*" data-receipt="1"'+(ui.rcBusy?' disabled':'')+' hidden>📷 Scan a receipt</label>'+
-    (mine.length?'<p class="muted" style="margin:10px 0 0">This month: <b>'+money(spent)+'</b> over '+mine.length+' trip'+(mine.length===1?'':'s')+'</p>':'')+busy+err+recent+'</div>'}
+    '<p class="muted" style="margin:10px 0 0">'+(mine.length?'This month: <b>'+money(spent)+'</b> over '+mine.length+' trip'+(mine.length===1?'':'s')+'. ':'')+'<button class="sm" data-act="tab" data-t="budget">Budget</button></p>'+busy+err+recent+'</div>'}
 function receiptReview(rc){
   var cnt={p:0,s:0,k:0};rc.items.forEach(function(it){if(it.dest==='skip')cnt.k++;else if(it.dest==='spend')cnt.s++;else cnt.p++});
   var rows=rc.items.map(function(it,i){var m=findM(it.name),skip=it.dest==='skip',li=skip?null:it.dest==='spend'?rcOpen(it.name,true):rcOpen(m?m.n:it.name,false),ed=ui.rcEdit===i&&!skip,
@@ -68,11 +68,12 @@ function receiptReview(rc){
       '<div class="rcctl"><span class="count"><button data-act="rcq" data-i="'+i+'" data-d="-1" aria-label="One less '+h(it.name)+'"'+(skip?' disabled':'')+'>−</button><span>'+it.qty+'</span><button data-act="rcq" data-i="'+i+'" data-d="1" aria-label="One more '+h(it.name)+'"'+(skip?' disabled':'')+'>+</button></span>'+
       '<label class="rcprice">$<input data-rcp="'+i+'" inputmode="decimal" value="'+h(it.price?num(it.price).toFixed(2):'')+'" aria-label="Price"'+(skip?' disabled':'')+'></label></div>'+
       '<div class="chips rcpick" role="group" aria-label="Where '+h(it.name)+' goes">'+RCWHERE.map(function(w){return chip(w[0],w[1])}).join('')+chip('spend','Spending only')+chip('skip','Skip')+'</div>'+
+      (skip?'':'<div class="rccat">'+bcSel('data-rcc="'+i+'"',it.cat,'Budget category for '+it.name)+'</div>')+
       '<div class="rcnote">'+(guess?'<b>Best guess.</b> Tap the name to fix it. ':'')+(skip?'Left off this receipt.':it.dest==='spend'?'Counts in spending, not the pantry.':(m?'Adds '+it.qty+' to your '+h(m.n)+(m.c!==it.dest?' and moves it to '+h(it.dest):''):'New in your pantry, under '+h(it.dest))+'.')+(li?' <span class="tag">✓ on your list</span>':'')+'</div></li>'}).join('');
   var sum=[cnt.p?cnt.p+' to the pantry':'',cnt.s?cnt.s+' spending only':'',cnt.k?cnt.k+' skipped':''].filter(Boolean).join(' · ');
-  return '<div class="card rcard"><h3>Check your receipt</h3><p class="muted" style="margin:-4px 0 10px">Tap a name to fix it. For each item, tap where it goes: <b>Spending only</b> for things like a pet warmer, <b>Skip</b> to leave it off. Next time it remembers your fixes for this store.</p>'+
-    '<div class="rchead"><label class="full">Store<input data-rcf="store" value="'+h(rc.store)+'" autocomplete="off"></label><label>Date<input type="date" data-rcf="date" value="'+h(rc.date)+'"></label><label>Total<input data-rcf="total" inputmode="decimal" value="'+h(rc.total?num(rc.total).toFixed(2):'')+'"></label></div>'+
-    '<ul class="rows">'+rows+'</ul>'+
+  return '<div class="card rcard"><h3>Check your receipt</h3><p class="muted" style="margin:-4px 0 10px">Tap a name to fix it. For each item, tap where it goes: <b>Spending only</b> for things like a pet warmer, <b>Skip</b> to leave it off. Check each budget category. Next time it remembers your fixes for this store.</p>'+
+    '<div class="rchead"><label class="full">Store<input data-rcf="store" value="'+h(rc.store)+'" autocomplete="off"></label><label>Date<input type="date" data-rcf="date" value="'+h(rc.date)+'"></label><label>Total<input data-rcf="total" inputmode="decimal" value="'+h(rc.total?num(rc.total).toFixed(2):'')+'"></label><label>Tax<input data-rcf="tax" inputmode="decimal" value="'+h(rc.tax?num(rc.tax).toFixed(2):'')+'" placeholder="0.00"></label></div>'+
+    '<ul class="rows">'+rows+'</ul>'+rcSplitHTML(rc)+
     '<div class="rcbar"><span class="rcsum">'+h(sum)+'</span><button data-act="rccancel">Cancel</button><button class="primary" data-act="rcsave">Save receipt</button></div></div>'}
 function shrinkPhoto(file,done){var url=URL.createObjectURL(file),img=new Image();
   img.onload=function(){var max=2400,w=img.naturalWidth,ht=img.naturalHeight,k=Math.min(1,max/Math.max(w,ht)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(ht*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);var d=c.toDataURL('image/jpeg',0.85);done(d.slice(d.indexOf(',')+1))};
@@ -80,14 +81,15 @@ function shrinkPhoto(file,done){var url=URL.createObjectURL(file),img=new Image(
 function scanReceipt(file){ui.rcBusy=true;ui.rcErr='';render();
   shrinkPhoto(file,function(b64){
     if(!b64){ui.rcBusy=false;ui.rcErr='Could not open that photo. Try taking it again.';render();return}
-    fetch('/api/receipt',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,type:'image/jpeg',pantry:master.map(function(m){return m.n}),list:list.filter(function(i){return !i.b}).map(function(i){return i.n}),stores:stores.filter(function(s){return s!=='Anywhere'}),learned:rcLearned('')})})
+    fetch('/api/receipt',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,type:'image/jpeg',pantry:master.map(function(m){return m.n}),list:list.filter(function(i){return !i.b}).map(function(i){return i.n}),stores:stores.filter(function(s){return s!=='Anywhere'}),learned:rcLearned(''),cats:bcNames()})})
     .then(function(r){if(r.status===401){location.href='/login';throw new Error('Signed out')}return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.error||'Could not read that receipt. Try again.');return j.result})})
     .then(function(o){ui.rcBusy=false;var st=rcStore(o.store);
-      ui.rc={store:st||cap(o.store||''),date:/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:iso(today),total:num(o.total),
+      ui.rc={store:st||cap(o.store||''),date:/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:iso(today),total:num(o.total),tax:num(o.tax),taxes:Array.isArray(o.taxes)?o.taxes.map(function(t){return {code:String(t&&t.code||''),amount:num(t&&t.amount)}}):[],
         items:o.items.map(function(x){var mem=rcMem(),text=String(x.text||''),code=String(x.code||'').replace(/\D/g,''),guess=findM(x.name),rem=rcFind(mem,st||o.store,code,text,x.name);
           if(rem&&rem.n&&findM(rem.n))guess=findM(rem.n);
           var dest=rem&&rcOk(rem.d)?rem.d:guess?guess.c:x.track?(cats.indexOf(x.where)>-1?x.where:'Pantry'):'spend';
-          return {text:text,code:code,ai:String(x.name||''),sure:x.sure!==false,known:!!(rem&&rem.n),name:guess?guess.n:cap(rem&&rem.n||x.name||text||'Item'),qty:Math.max(1,parseInt(x.qty,10)||1),price:num(x.price),dest:dest}})};
+          var nm=guess?guess.n:cap(rem&&rem.n||x.name||text||'Item'),byName=mem['n:'+rcKey(nm)],cat=rem&&bcOk(rem.b)?rem.b:byName&&bcOk(byName.b)?byName.b:bcOk(x.cat)?x.cat:'';
+          return {text:text,code:code,ai:String(x.name||''),sure:x.sure!==false,known:!!(rem&&rem.n),name:nm,qty:Math.max(1,parseInt(x.qty,10)||1),price:num(x.price),dest:dest,cat:cat,tg:String(x.taxcode||'').trim()}})};
       ui.rcEdit=null;
       render();window.scrollTo(0,0)})
     .catch(function(e){ui.rcBusy=false;ui.rcErr=e&&e.message&&e.message!=='Failed to fetch'?e.message:'Could not reach the app. Check your connection and try again.';render()})})}
@@ -97,10 +99,10 @@ rcdest:function(d){var it=ui.rc&&ui.rc.items[d.i];if(it&&rcOk(d.v))it.dest=d.v},
 rccancel:function(){ui.rc=null;ui.rcEdit=null},
 rcedit:function(d){var i=parseInt(d.i,10);if(!ui.rc||!ui.rc.items[i])return;ui.rcEdit=i;rcNP(i);NP['rc'+i].first=ui.rc.items[i].name;ui.npFocus='rc'+i},
 rcdel:function(d){LAST.Receipts=(LAST.Receipts||[]).filter(function(r){return String(r.id)!==String(d.id)});op({t:'del',tab:'Receipts',key:d.id});toast('Receipt deleted')},
-rcsave:function(){var rc=ui.rc;if(!rc)return;ui.rcEdit=null;var added=0,ticked=0,fresh=0,spend=0,st=rcStore(rc.store),kept=[],mem=rcMem();
-  rc.items.forEach(function(it){var n=String(it.name||'').trim();if(!n||!rcOk(it.dest))return;
-    var r={d:it.dest,n:it.dest==='skip'?'':cap(n)},sk=rcSt(rc.store);if(it.text){rcPut(mem,'t:'+rcKey(it.text),r);if(sk)rcPut(mem,'s:'+sk+'|'+rcKey(it.text),r)}if(it.code&&sk)rcPut(mem,'c:'+sk+'|'+it.code,r);rcPut(mem,'n:'+rcKey(n),r);if(it.ai&&rcKey(it.ai)!==rcKey(n))rcPut(mem,'n:'+rcKey(it.ai),r);
-    if(it.dest==='skip')return;kept.push([cap(n),it.qty,num(it.price)]);
+rcsave:function(){var rc=ui.rc;if(!rc)return;ui.rcEdit=null;var added=0,ticked=0,fresh=0,spend=0,st=rcStore(rc.store),kept=[],mem=rcMem(),tx=rcTaxOf(rc),nocat=0;
+  rc.items.forEach(function(it,ix){var n=String(it.name||'').trim();if(!n||!rcOk(it.dest))return;
+    var r={d:it.dest,n:it.dest==='skip'?'':cap(n)},sk=rcSt(rc.store);if(bcOk(it.cat))r.b=it.cat;if(it.text){rcPut(mem,'t:'+rcKey(it.text),r);if(sk)rcPut(mem,'s:'+sk+'|'+rcKey(it.text),r)}if(it.code&&sk)rcPut(mem,'c:'+sk+'|'+it.code,r);rcPut(mem,'n:'+rcKey(n),r);if(it.ai&&rcKey(it.ai)!==rcKey(n))rcPut(mem,'n:'+rcKey(it.ai),r);
+    if(it.dest==='skip')return;kept.push([cap(n),it.qty,cents(it.price),bcOk(it.cat)?it.cat:'',tx[ix]]);if(!bcOk(it.cat))nocat++;
     if(it.dest==='spend'){spend++;var mi=rcOpen(n,true);if(mi){mi.b=true;op({t:'upsert',tab:'Grocery',row:{id:mi.id,item:mi.n,qty:mi.q,store:mi.s,bought:'yes',prev:'',misc:'yes'}});ticked++}return}
     var m=findM(n);if(!m)fresh++;else if(m.c!==it.dest){m.c=it.dest;op({t:'upsert',tab:'Pantry',row:pRow(m)})}
     n=ensure(n,it.dest,st||'Anywhere');var li=rcOpen(n,false),staple=isSt(n);
@@ -110,7 +112,7 @@ rcsave:function(){var rc=ui.rc;if(!rc)return;ui.rcEdit=null;var added=0,ticked=0
   settings.rcmem=JSON.stringify(mem);op({t:'upsert',tab:'Settings',row:{key:'rcmem',value:settings.rcmem}});
   var row={id:nid(),date:rc.date||iso(today),store:String(rc.store||'').trim(),total:String(num(rc.total)),items:JSON.stringify(kept),who:me||''};
   LAST.Receipts=(LAST.Receipts||[]).concat([row]);op({t:'upsert',tab:'Receipts',row:row});ui.rc=null;
-  toast('Saved. '+added+' to the pantry'+(fresh?' ('+fresh+' new)':'')+(spend?', '+spend+' spending only':'')+(ticked?', ticked '+ticked+' off the list':''))}});
+  toast('Saved. '+added+' to the pantry'+(fresh?' ('+fresh+' new)':'')+(spend?', '+spend+' spending only':'')+(ticked?', ticked '+ticked+' off the list':'')+(nocat?'. '+nocat+' still need a budget category':''))}});
 document.addEventListener('change',function(e){var t=e.target,d=t.dataset||{};
   if(d.receipt&&t.files&&t.files[0]){var f=t.files[0];t.value='';scanReceipt(f);return}
 });
