@@ -117,7 +117,7 @@ rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media 
     ".bform .danger{background:#C2362B;border-color:#C2362B;color:#fff}\n")
 # Ongoing projects (src/projects.js): Chores tab section, number 1 on the TV
 rep("grp+'<details><summary>Add a chore</summary>", "grp+projectsHTML()+'<details><summary>Add a chore</summary>")
-rep("' daily chores left')+'</div>'+tvUseSoon()+'</div></div></div>'}", "' daily chores left')+'</div>'+tvUseSoon()+tvProject()+'</div></div></div>'}")
+# Projects show on the TV inside the scrolling Chores box (tvChoreItems in app.src.html), number 1 first.
 rep("@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n", "@media (prefers-reduced-motion:reduce){.deco .p{display:none}}\n"
     ".plist .prow{display:block;padding:10px 0;border-top:1px solid var(--line)}.plist .prow:first-child{border-top:0}"
     ".ptop{display:flex;align-items:center;gap:10px}.prank{flex:none;width:30px;height:30px;border-radius:99px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700}"
