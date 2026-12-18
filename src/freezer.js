@@ -29,7 +29,7 @@ function fzAll(){var a=inFreezer().filter(function(m){return m.d!=null}).map(fun
 function useSoon(){return fzAll().filter(function(x){return x.f>=.75})}
 function undatedFz(){var a=inFreezer().filter(function(m){return m.d==null}).map(function(m){return {k:'f',n:m.n,t:m.t}});
   frozenPrepped().filter(function(p){return p.d==null}).forEach(function(p){a.push({k:'p',n:p.n,t:'Prepped meals'})});return a}
-function ageTouch(n,before){var m=findM(n);if(!m||m.c==='Staples')return;var q=pantry[m.n]||0;
+function ageTouch(n,before){var m=findM(n);if(!m)return;var q=pantry[m.n]||0;
   if(before<=0&&q>0){m.d=today.getTime();op({t:'set',tab:'Pantry',key:m.n,col:'added',value:iso(m.d)})}
   else if(q<=0&&m.d!=null){m.d=null;op({t:'set',tab:'Pantry',key:m.n,col:'added',value:''})}}
 

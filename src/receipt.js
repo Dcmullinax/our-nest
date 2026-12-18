@@ -35,7 +35,7 @@ function money(v){v=num(v);return '$'+v.toFixed(2)}
 function rcRows(){return (LAST.Receipts||[]).slice().sort(function(a,b){return String(b.date+b.id).localeCompare(String(a.date+a.id))})}
 function rcOpen(n,misc){n=String(n||'').trim().toLowerCase();return list.filter(function(i){return !i.b&&!!i.m===!!misc&&i.n.toLowerCase()===n})[0]}
 function rcStore(s){s=String(s||'').trim().toLowerCase();return stores.filter(function(x){return x.toLowerCase()===s})[0]||''}
-var RCWHERE=[['Fridge','Fridge'],['Freezer','Freezer'],['Pantry','Pantry'],['Pets & home','Pets & home'],['Staples','Staples']];
+var RCWHERE=[['Fridge','Fridge'],['Freezer','Freezer'],['Pantry','Pantry'],['Spices','Spices'],['Pets & home','Pets & home']];
 function rcKey(x){return String(x||'').trim().toLowerCase().replace(/\s+/g,' ')}
 function rcMem(){try{var o=JSON.parse(settings.rcmem||'{}');return o&&typeof o==='object'?o:{}}catch(x){return {}}}
 function rcSt(s){return rcKey(s).replace(/[^a-z0-9 ]/g,'')}
