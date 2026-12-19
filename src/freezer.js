@@ -80,7 +80,7 @@ views.cook=function(){var only=ui.cookFor||'',soon=useSoon(),un=undatedFz(),fz=i
   var ages=[['New',0],['1 mo',1],['3 mo',3],['6+ mo',6]];
   var dates=un.length?'<details id="fzd"'+(ui.fzOpen?' open':'')+'><summary>How long has it been in the freezer? ('+un.length+' with no date)</summary><div class="body"><p class="muted" style="margin-top:0">A rough guess is fine. New things get a date on their own from now on.</p><ul class="rows">'+
     un.map(function(x){return '<li class="row rcrow"><span class="name">'+h(x.n)+' <small>'+h(x.t||'')+'</small></span><div class="chips rcpick" role="group" aria-label="How old '+h(x.n)+' is">'+ages.map(function(a){return '<button class="chip" data-act="fzage" data-k="'+x.k+'" data-n="'+h(x.n)+'" data-m="'+a[1]+'">'+a[0]+'</button>'}).join('')+'</div></li>'}).join('')+'</ul>'+(un.length>1?'<p class="muted" style="margin:12px 0 6px">Or set all '+un.length+' at once:</p><div class="chips rcpick">'+ages.map(function(a){return '<button class="chip" data-act="fzageall" data-m="'+a[1]+'">'+a[0]+'</button>'}).join('')+'</div>':'')+'</div></details>':'';
-  var rr=rankRecipes(only),recs=rr.map(function(o){var r=o.r,need=o.ms.filter(function(x){return x.need}).map(function(x){return x.n});
+  var rr=rankRecipes(only).filter(function(o){return !ui.ckCat||o.r.cat===ui.ckCat}),recs=rr.map(function(o){var r=o.r,need=o.ms.filter(function(x){return x.need}).map(function(x){return x.n});
     return '<div class="card rec"><h4 style="margin:0">'+h(r.n)+'</h4><div class="muted">'+(!o.tot?'No ingredients saved yet':need.length?'Have '+o.have+' of '+o.tot+' · <span class="need">need '+h(need.slice(0,3).join(', '))+(need.length>3?' and more':'')+'</span>':'<span class="have">You have everything</span>')+(o.uses.length?' · uses '+h(o.uses.join(', '))+' (use soon)':'')+'</div>'+
       '<div class="acts"><button class="primary" data-act="cookplan" data-v="r:'+h(r.id)+'">Plan it</button>'+(need.length?'<button data-act="rmissing" data-id="'+h(r.id)+'">Add missing to list</button>':'')+'</div></div>'}).join('');
   var soonSet={};soon.forEach(function(x){soonSet[x.n]=1});
@@ -95,7 +95,7 @@ views.cook=function(){var only=ui.cookFor||'',soon=useSoon(),un=undatedFz(),fz=i
     (only?'<div class="banner">Showing ideas for <b>'+h(only)+'</b> <button class="sm" data-act="cookfor" data-n="">Show everything</button></div>':'')+
     (!only&&soon.length?'<div class="banner warn"><strong>Use these soon</strong><div class="chips" style="margin-top:8px">'+soon.slice(0,8).map(function(x){return '<button class="chip" data-act="cookfor" data-n="'+h(x.n)+'">'+h(x.n)+' · '+ageTxt(x.d)+'</button>'}).join('')+'</div><small class="muted">Still safe to eat. Frozen food just loses flavor after a few months.</small></div>':'')+
     (!only?dates:'')+
-    '<h3>Your recipes</h3>'+(recs||'<p class="muted">'+(only?'None of your recipes use '+h(only)+' yet.':'No recipes yet.')+' Save one from the ideas below and it shows up here.</p>')+
+    '<h3>Your recipes</h3>'+rcatCookChips()+(recs||'<p class="muted">'+(only?'None of your recipes use '+h(only)+' yet.':'No recipes yet.')+' Save one from the ideas below and it shows up here.</p>')+
     (ideas?'<h3>Ideas for your freezer meats</h3>'+ideas+(!only&&meats.length>6&&!ui.cookAll?'<p><button data-act="cookall">Show all '+meats.length+' meats</button></p>':''):'')+
     (other.length?'<h3>Also use soon</h3><div class="card"><ul class="rows">'+other.map(function(m){return '<li class="row"><span class="name">'+h(m.n)+'<br>'+fzTag(m.d,fzLife(m))+'</span><button class="sm" data-act="cookplan" data-v="f:'+h(m.n)+'">Plan it</button></li>'}).join('')+'</ul></div>':'')+
     '<p class="muted">Want your own dish here? <button class="sm" data-act="tab" data-t="recipes">Add a recipe</button></p>'};
@@ -108,10 +108,11 @@ fzdates:function(){ui.cookFor='';ui.fzOpen=true;go('cook');setTimeout(function()
 fzage:function(d){var t=addMonths(today.getTime(),-parseInt(d.m,10));ui.fzOpen=true;
   if(d.k==='p'){var p=prepped.filter(function(x){return x.n===d.n})[0];if(!p)return;p.d=t;op({t:'set',tab:'Prepped',key:p.n,col:'added',value:iso(t)})}
   else{var m=findM(d.n);if(!m)return;m.d=t;op({t:'set',tab:'Pantry',key:m.n,col:'added',value:iso(t)})}},
-cookplan:function(d){var k=freeDinner();if(!k){toast('Every dinner this week is planned. Open Meals to swap one.');return}
-  var rn=d.note&&recipes.filter(function(r){return r.n.toLowerCase()===d.note.toLowerCase()})[0],p=pv(rn?'r:'+rn.id:d.v);if(d.note&&!rn)p.note=d.note;setSlot(k,'d',mkv(p));toast('Planned for '+dayWord(k)+(d.note?': '+d.note:''))},
+cookplan:function(d){var rn=d.note&&recipes.filter(function(r){return r.n.toLowerCase()===d.note.toLowerCase()})[0],v=rn?'r:'+rn.id:d.v,rc=v.indexOf('r:')===0?recById(v.slice(2)):null,m=rc?catMeal(rc.cat):'d',k=freeSlot(m);
+  if(!k){toast('Every '+mealName(m).toLowerCase()+' this week is planned. Open Meals to swap one.');return}
+  var p=pv(v);if(d.note&&!rn)p.note=d.note;setSlot(k,m,mkv(p));toast('Planned for '+slotWord(k,m)+(d.note?': '+d.note:''))},
 ideasave:function(d){var idea=ideaFind(d.n,d.i);if(!idea||isRecipeName(idea[0]))return;
   var ing=[[d.n,1]].concat(idea[1].map(function(g){var m=likeItem(g,false);return [m?m.n:ensure(g),1]}));
-  var r={id:nid(),n:idea[0],note:idea[2],ing:ing,last:null};recipes.push(r);
-  op({t:'upsert',tab:'Recipes',row:{id:r.id,name:r.n,note:r.note,lastCooked:'',ingredients:ing.map(function(x){return x[0]+': '+x[1]}).join('; ')}});toast('Saved to your recipes. Edit it there any time.')},
+  var r={id:nid(),n:idea[0],note:idea[2],ing:ing,last:null,cat:'Dinner'};recipes.push(r);
+  op({t:'upsert',tab:'Recipes',row:recRow(r)});toast('Saved to your recipes. Edit it there any time.')},
 ideaneed:function(d){var idea=ideaFind(d.n,d.i);if(!idea)return;var hv=ideaHave(idea);hv.need.forEach(function(g){var m=likeItem(g,false);addList(m?m.n:g,1)});toast('Added '+hv.need.length+' to the grocery list')}});

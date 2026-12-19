@@ -12,6 +12,7 @@ where = (root / 'src/where.js').read_text()
 budget = (root / 'src/budget.js').read_text()
 projects = (root / 'src/projects.js').read_text()
 recpick = (root / 'src/recpick.js').read_text()
+reccat = (root / 'src/reccat.js').read_text()
 
 def rep(old, new, count=1):
     global html
@@ -52,7 +53,7 @@ rep("Open your app link with ?view=tv at the end on the Fire TV.", "On the Fire 
 rep('<button data-act="tab" data-t="tv">Preview the TV screen</button></div></div>',
     '<button data-act="tab" data-t="tv">Preview the TV screen</button><button data-act="tab" data-t="data">Import and backup</button></div></div>')
 rep("var ui={tab:'today',", "var ui={dkind:'groceries',dloc:'Freezer',dfull:false,dimp:null,dmsg:'',tab:'today',")
-rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n" + budget + "\n" + projects + "\n" + recpick + "\n/* TV rotation and clock */")
+rep("/* TV rotation and clock */", data + "\n" + season + "\n" + receipt + "\n" + barcode + "\n" + photos + "\n" + freezer + "\n" + where + "\n" + budget + "\n" + projects + "\n" + recpick + "\n" + reccat + "\n/* TV rotation and clock */")
 rep("\n  LAST=S;", "\n  LAST=S;nestVersion(S);")
 rep("return '<h2>Groceries</h2><div class=", "return '<h2>Groceries</h2>'+receiptCard()+'<div class=")
 rep("Tap a section to open it. Tap an item\\'s name to switch between a count and Full / Low / Out, change when it warns you, or move it.</p>",

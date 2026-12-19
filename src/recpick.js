@@ -85,7 +85,7 @@ function swapHTML(g,i,ctx){var o=swapOpts(g),others=sameSec(g);
 function swapPick(g,d){if(d.n)return {names:[d.n],note:''};var s=swapOpts(g)[parseInt(d.k,10)];if(!s)return null;return {names:s.items.map(function(x){return x.n}),note:'Swap: '+g+' → '+s.items.map(function(x){return x.n}).join(' + ')+' ('+s.amt.replace(/\.$/,'')+'. '+s.taste+')'}}
 function swapInto(ing,i,names){var q=ing[i][1],add=names.map(function(n,k){return [n,k?1:q]}).filter(function(x){return !ing.some(function(y,j){return j!==i&&y[0].toLowerCase()===x[0].toLowerCase()})});ing.splice.apply(ing,[i,1].concat(add))}
 
-function ringFor(key,ing,name,note){if(ui.ringKey===key)return;ui.ringKey=key;ui.ring=(ing||[]).map(function(x){return [x[0],x[1]]});ui.rpq='';ui.rpsw=null;ui.rpaste=false;if(key!=='new'){ui.reN=name||'';ui.reD=note||''}}
+function ringFor(key,ing,name,note,cat){if(ui.ringKey===key)return;ui.ringKey=key;ui.ring=(ing||[]).map(function(x){return [x[0],x[1]]});ui.rpq='';ui.rpsw=null;ui.rpaste=false;if(key!=='new'){ui.reN=name||'';ui.reD=note||'';ui.reCat=cat||'Dinner'}}
 function ringHas(n){n=n.toLowerCase();for(var i=0;i<ui.ring.length;i++)if(ui.ring[i][0].toLowerCase()===n)return i;return -1}
 function ringAdd(n,c){var m=findM(n);n=m?m.n:cap(n);if(!n||ringHas(n)>-1)return;ui.ring.push([n,1,c||null])}
 function rpSec(){if(ui.rpsec)return ui.rpsec;var c=cats.filter(function(c){return master.some(function(m){return m.c===c})});return c[0]||'Fridge'}
@@ -128,7 +128,7 @@ rpswapgo:function(d){var i=+d.i;
     if(p.note){if(ui.ringKey==='new')ui.rcNote=(ui.rcNote?ui.rcNote+' ':'')+p.note;else ui.reD=(ui.reD?ui.reD+' ':'')+p.note}toast('Swapped. How much to use is in the note');return}
   var r=recById(d.c.split('|')[1]);if(!r||!r.ing[i])return;var g=r.ing[i][0],p2=swapPick(g,d);if(!p2)return;
   swapInto(r.ing,i,p2.names.map(function(n){return ensure(n)}));if(p2.note)r.note=(r.note?r.note+' ':'')+p2.note;ui.rcsw=null;
-  op({t:'upsert',tab:'Recipes',row:{id:r.id,name:r.n,note:r.note,lastCooked:r.last==null?'':iso(r.last),ingredients:r.ing.map(function(x){return x[0]+': '+x[1]}).join('; ')}});toast('Recipe now uses '+p2.names.join(' + '))}
+  op({t:'upsert',tab:'Recipes',row:recRow(r)});toast('Recipe now uses '+p2.names.join(' + '))}
 });
 /* Keep what's typed in the recipe forms while taps redraw the screen. */
 document.addEventListener('input',function(e){var t=e.target;if(!t||!t.id)return;
